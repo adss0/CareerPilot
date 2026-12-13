@@ -2,12 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Application } from "@/features/applications/types";
+import type { Application, Stage } from "@/features/applications/types";
 import { FindJobsView } from "@/features/jobs/FindJobsView";
 import type { FindJobsViewModel } from "@/features/jobs/useFindJobsViewModel";
 import { formatDate } from "@/lib/dates";
 
 import { jobLink } from "./jobLink";
+import { shortDate, timing, today, withResult } from "./stages";
+import { StagesTable } from "./StagesCell";
 import { TrackerView } from "./TrackerView";
 import type { TrackerViewModel } from "./useTrackerViewModel";
 
@@ -34,7 +36,9 @@ const job = (overrides: Partial<Application> = {}): Application => ({
   letter_count: 0,
   match_score: null,
   application_deadline: "Rolling",
-  stages: [{ kind: "online_test", date: "2026-11-25", result: "upcoming", note: "" }],
+  stages: [
+    { kind: "online_test", date: "2026-11-25", done_on: null, result: "upcoming", note: "" },
+  ],
   external_id: "",
   job_summary: {},
   sponsorship: "unsure",
@@ -127,6 +131,81 @@ describe("Stage editor", () => {
   });
 });
 
+describe("stage dates", () => {
+  const test: Stage = {
+    kind: "online_test",
+    date: "2026-11-25",
+    done_on: null,
+    result: "upcoming",
+    note: "SHL numerical",
+  };
+
+  it("fills in the day it was done, and never guesses one for an old stage", () => {
+    expect(withResult(test, "done").done_on).toBe(today());
+    // An interview that has already happened was done on its own date.
+    expect(withResult({ ...test, kind: "video", date: "2020-01-10" }, "passed").done_on).toBe(
+      "2020-01-10",
+    );
+    expect(withResult({ ...test, kind: "video", date: "2999-01-10" }, "passed").done_on).toBe(
+      today(),
+    );
+    // Done → Passed keeps the date; a stage saved before dates existed stays blank.
+    const done = { ...test, result: "done" as const, done_on: "2026-11-20" };
+    expect(withResult(done, "passed").done_on).toBe("2026-11-20");
+    expect(withResult({ ...done, done_on: null }, "passed").done_on).toBeNull();
+    expect(withResult(done, "upcoming").done_on).toBeNull();
+  });
+
+  it("compares a test's done date with its due date", () => {
+    const on = (done_on: string | null) => timing({ ...test, result: "done", done_on });
+    expect(on("2026-11-23")).toEqual({ text: "2 days early", late: false });
+    expect(on("2026-11-25")).toEqual({ text: "on the day", late: false });
+    expect(on("2026-11-26")).toEqual({ text: "1 day late", late: true });
+    expect(on(null)).toBeNull();
+  });
+
+  it("shows due and done side by side, and marks one done in a click", () => {
+    const done: Stage = { ...test, result: "done", done_on: "2026-11-23" };
+    const onChange = vi.fn();
+    render(<StagesTable stages={[done, { ...test, note: "" }]} label="Acme" onChange={onChange} />);
+    const [, first] = screen.getAllByRole("row");
+    for (const text of ["SHL numerical", "25 Nov", "23 Nov", "2 days early", "Waiting"])
+      expect(first).toHaveTextContent(text);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark Online test done" }));
+    expect(onChange).toHaveBeenLastCalledWith([
+      done,
+      { ...test, note: "", result: "done", done_on: today() },
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // A row opens the editor; the date can be corrected.
+    fireEvent.click(screen.getAllByRole("button", { name: "Online test" })[0]);
+    fireEvent.change(screen.getByLabelText("Done on"), { target: { value: "2026-11-22" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+    expect(onChange).toHaveBeenLastCalledWith([
+      { ...done, done_on: "2026-11-22" },
+      { ...test, note: "" },
+    ]);
+  });
+
+  it("shows the done date on the chip and everything in its tooltip", () => {
+    const stages: Stage[] = [{ ...test, result: "done", done_on: "2026-11-23" }];
+    renderIn(<TrackerView {...trackerVm({ items: [job({ stages })] })} />);
+    const chip = screen.getByRole("button", { name: /Online test, Done, 23 Nov/ });
+    expect(chip).toHaveTextContent(`Test done ${shortDate("2026-11-23")}`);
+    expect(chip).toHaveAttribute("title", "Online test · SHL numerical · due 25 Nov · done 23 Nov");
+  });
+
+  it("typing a done date marks an upcoming stage as done", () => {
+    const vm = trackerVm();
+    renderIn(<TrackerView {...vm} />);
+    fireEvent.click(screen.getByRole("button", { name: /Online test, Upcoming/ }));
+    fireEvent.change(screen.getByLabelText("Done on"), { target: { value: "2026-11-24" } });
+    expect(screen.getByRole("radio", { name: "Done" })).toBeChecked();
+  });
+});
+
 describe("TrackerView", () => {
   it("shows the totals and the spreadsheet columns, and saves edits", () => {
     const vm = trackerVm();
@@ -143,24 +222,28 @@ describe("TrackerView", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Passed" }));
     fireEvent.click(screen.getByRole("button", { name: /Save/ }));
     expect(vm.update).toHaveBeenCalledWith(1, {
-      stages: [{ kind: "online_test", date: "2026-11-25", result: "passed", note: "" }],
+      stages: [
+        { kind: "online_test", date: "2026-11-25", done_on: today(), result: "passed", note: "" },
+      ],
     });
     // "Done" is the in-between: taken, waiting for the result.
     fireEvent.click(screen.getByRole("button", { name: /Online test, Upcoming/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Done" }));
     fireEvent.click(screen.getByRole("button", { name: /Save/ }));
     expect(vm.update).toHaveBeenLastCalledWith(1, {
-      stages: [{ kind: "online_test", date: "2026-11-25", result: "done", note: "" }],
+      stages: [
+        { kind: "online_test", date: "2026-11-25", done_on: today(), result: "done", note: "" },
+      ],
     });
     // + adds the next stage most people have: a video interview.
     fireEvent.click(screen.getByRole("button", { name: /Add a stage for Acme Ltd/ }));
     expect(screen.getByLabelText("Stage")).toHaveValue("video");
-    fireEvent.change(screen.getByLabelText("Stage date"), { target: { value: "2026-12-02" } });
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-02" } });
     fireEvent.click(screen.getByRole("button", { name: /Add$/ }));
     expect(vm.update).toHaveBeenLastCalledWith(1, {
       stages: [
-        { kind: "online_test", date: "2026-11-25", result: "upcoming", note: "" },
-        { kind: "video", date: "2026-12-02", result: "upcoming", note: "" },
+        { kind: "online_test", date: "2026-11-25", done_on: null, result: "upcoming", note: "" },
+        { kind: "video", date: "2026-12-02", done_on: null, result: "upcoming", note: "" },
       ],
     });
     fireEvent.change(screen.getByLabelText("Status for Acme Ltd – Graduate Developer"), {

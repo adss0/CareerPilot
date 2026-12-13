@@ -56,9 +56,11 @@ test("import a tracker spreadsheet with a title and totals above the table", asy
   await page.getByRole("radio", { name: "Passed" }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Wait for news after the online test")).toBeVisible();
+  // The done date fills itself in, next to the due date.
+  await expect(page.getByRole("button", { name: /Online test, Passed, \d+ \w+/ })).toBeVisible();
   await page.getByRole("button", { name: "Add a stage for Initech – Tech Graduate" }).click();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("video");
-  await page.getByLabel("Stage date").fill("2099-12-02");
+  await page.getByLabel("Date", { exact: true }).fill("2099-12-02");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Video interview on 2 Dec")).toBeVisible();
 });

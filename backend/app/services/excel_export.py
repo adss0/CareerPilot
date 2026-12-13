@@ -9,7 +9,7 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.models import Application
-from app.services.tracker import next_step, stage_name, stages
+from app.services.tracker import day_text, next_step, stage_name, stages
 
 # The words a job hunter uses in their own tracker.
 STATUS_LABELS = {"imported": "To apply", "sent": "Applied", "followed_up": "Followed up"}
@@ -105,11 +105,18 @@ RESULT_MARKS = {"passed": " ✓", "failed": " ✗", "done": " (done)", "upcoming
 
 
 def stages_text(application: Application) -> str:
-    """e.g. "Online test ✓ · Video interview ✓ · Assessment centre (12 Dec)"."""
+    """e.g. "Online test: SHL numerical ✓ (done 10 Dec, due 12 Dec) · Final interview (20 Dec)"."""
     parts = []
     for stage in stages(application):
-        when = f" ({stage.date.day} {stage.date:%b})" if stage.date else ""
-        parts.append(f"{stage_name(stage)}{RESULT_MARKS[stage.result]}{when}")
+        what = f": {stage.note.strip()}" if stage.kind != "other" and stage.note.strip() else ""
+        due = day_text(stage.date) if stage.date else ""
+        if stage.done_on:
+            dates = f"done {day_text(stage.done_on)}" + (f", due {due}" if due else "")
+        else:
+            dates = due
+        when = f" ({dates})" if dates else ""
+        mark = "" if stage.done_on and stage.result == "done" else RESULT_MARKS[stage.result]
+        parts.append(f"{stage_name(stage)}{what}{mark}{when}")
     return " · ".join(parts)
 
 

@@ -1,7 +1,8 @@
 // View: the "Stages" cell of the sheet. Each hiring stage is a small chip
 // (amber upcoming with its date, blue done and waiting for the result, green ✓ passed,
-// red ✗ failed); + adds one.
-// Clicking a chip opens a small editor: kind, date, result and a note.
+// red ✗ failed); + adds one. StagesTable shows the same stages as rows (Step, Due, Done,
+// Result) where there's room: the side panel and the job's own page.
+// Clicking a chip or a row opens a small editor: kind, what it was, both dates and the result.
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -13,6 +14,8 @@ import type { Stage, StageKind, StageResult } from "@/features/applications/type
 import { Overlay } from "@/components/Overlay";
 import { cn } from "@/lib/utils";
 
+import { nextKind, shortDate, stageName, stageTitle, timing, withResult } from "./stages";
+
 const RESULTS: [StageResult, string][] = [
   ["upcoming", "Upcoming"],
   ["done", "Done"],
@@ -22,22 +25,6 @@ const RESULTS: [StageResult, string][] = [
 
 const RESULT_NAMES = Object.fromEntries(RESULTS) as Record<StageResult, string>;
 
-/** The kind most people have next, given what's already there. */
-function nextKind(stages: Stage[]): StageKind {
-  const order: StageKind[] = ["online_test", "video", "assessment_centre", "final"];
-  return order.find((kind) => !stages.some((s) => s.kind === kind)) ?? "other";
-}
-
-function shortDate(value: string | null): string {
-  if (!value) return "";
-  const date = new Date(`${value}T00:00:00`);
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
-function stageName(stage: Stage): string {
-  return stage.kind === "other" && stage.note.trim() ? stage.note.trim() : STAGE_LABELS[stage.kind];
-}
-
 function chipTone(result: StageResult): string {
   if (result === "passed") return "border-success/30 bg-success/12 text-success";
   if (result === "failed") return "border-destructive/30 bg-destructive/10 text-destructive";
@@ -46,7 +33,7 @@ function chipTone(result: StageResult): string {
 }
 
 const EDITOR_WIDTH = 320; // w-80
-const EDITOR_HEIGHT = 230;
+const EDITOR_HEIGHT = 280;
 
 /** Where to show the editor: under the cell, or above it near the bottom of the window. It's
  * positioned on the window, so the sheet's horizontal scrolling can't cut it off. */
@@ -125,21 +112,42 @@ function StageEditor({
           </option>
         ))}
       </NativeSelect>
-      {stage.kind === "other" && (
-        <Input
-          aria-label="Stage name"
-          placeholder="e.g. Case study"
-          maxLength={100}
-          value={stage.note}
-          onChange={(e) => setStage({ ...stage, note: e.target.value })}
-        />
-      )}
       <Input
-        type="date"
-        aria-label="Stage date"
-        value={stage.date ?? ""}
-        onChange={(e) => setStage({ ...stage, date: e.target.value || null })}
+        aria-label={stage.kind === "other" ? "Stage name" : "What was it?"}
+        placeholder={
+          stage.kind === "other" ? "Name, e.g. Case study" : "What was it? e.g. SHL numerical"
+        }
+        maxLength={100}
+        value={stage.note}
+        onChange={(e) => setStage({ ...stage, note: e.target.value })}
       />
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-muted-foreground space-y-1 text-xs font-medium">
+          {stage.kind === "online_test" ? "Due date" : "Date"}
+          <Input
+            type="date"
+            className="text-foreground px-2"
+            value={stage.date ?? ""}
+            onChange={(e) => setStage({ ...stage, date: e.target.value || null })}
+          />
+        </label>
+        <label className="text-muted-foreground space-y-1 text-xs font-medium">
+          Done on
+          <Input
+            type="date"
+            className="text-foreground px-2"
+            value={stage.done_on ?? ""}
+            onChange={(e) =>
+              setStage({
+                ...stage,
+                done_on: e.target.value || null,
+                // A day it was done means it's done.
+                result: e.target.value && stage.result === "upcoming" ? "done" : stage.result,
+              })
+            }
+          />
+        </label>
+      </div>
       <div role="radiogroup" aria-label="Result" className="bg-muted flex rounded-lg p-0.5">
         {RESULTS.map(([value, text]) => (
           <button
@@ -147,7 +155,7 @@ function StageEditor({
             type="button"
             role="radio"
             aria-checked={stage.result === value}
-            onClick={() => setStage({ ...stage, result: value })}
+            onClick={() => setStage(withResult(stage, value))}
             className={cn(
               "flex-1 rounded-md px-1 py-1 text-xs font-semibold whitespace-nowrap",
               stage.result === value ? "bg-card shadow-xs" : "text-muted-foreground",
@@ -176,15 +184,14 @@ function StageEditor({
   return anchor ? <Overlay>{editor}</Overlay> : editor;
 }
 
-export function StagesCell({
-  stages,
-  label,
-  onChange,
-}: {
+interface StagesProps {
   stages: Stage[];
   label: string; // "Acme Ltd – Developer", for screen readers
   onChange: (stages: Stage[]) => void;
-}) {
+}
+
+/** Opening, saving and removing a stage, shared by the chips and the table. */
+function useStageEditor({ stages, label, onChange }: StagesProps) {
   // null = closed, -1 = adding a new stage, otherwise the index being edited
   const [editing, setEditing] = useState<number | null>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -195,30 +202,65 @@ export function StagesCell({
     setTrigger(target);
     setEditing(index);
   };
+  const isNew = editing === -1;
+  const initial: Stage | undefined =
+    editing === null
+      ? undefined
+      : isNew
+        ? { kind: nextKind(stages), date: null, done_on: null, result: "upcoming", note: "" }
+        : stages[editing];
 
+  const editor = editing !== null && initial && (
+    <StageEditor
+      key={editing}
+      isNew={isNew}
+      anchor={anchor}
+      trigger={trigger}
+      label={isNew ? `Add a stage for ${label}` : `Edit stage for ${label}`}
+      initial={initial}
+      onClose={close}
+      onSave={(stage) => {
+        onChange(isNew ? [...stages, stage] : stages.map((s, i) => (i === editing ? stage : s)));
+        close();
+      }}
+      onRemove={() => {
+        onChange(stages.filter((_, i) => i !== editing));
+        close();
+      }}
+    />
+  );
+  return { open, editor };
+}
+
+export function StagesCell(props: StagesProps) {
+  const { stages, label } = props;
+  const { open, editor } = useStageEditor(props);
   return (
     <div className="relative flex flex-wrap items-center gap-1">
-      {stages.map((stage, index) => (
-        <button
-          key={`${stage.kind}-${index}`}
-          type="button"
-          onClick={(e) => open(index, e.currentTarget)}
-          title={`${stageName(stage)}${stage.date ? ` · ${shortDate(stage.date)}` : ""}`}
-          aria-label={`${stageName(stage)}, ${RESULT_NAMES[stage.result]}${stage.date ? `, ${shortDate(stage.date)}` : ""}. Edit`}
-          className={cn(
-            "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
-            chipTone(stage.result),
-          )}
-        >
-          {stage.kind === "other" && stage.note.trim()
-            ? stage.note.trim().slice(0, 12)
-            : STAGE_SHORT[stage.kind]}
-          {stage.result === "passed" && " ✓"}
-          {stage.result === "failed" && " ✗"}
-          {stage.result === "done" && " done"}
-          {stage.result === "upcoming" && stage.date && ` ${shortDate(stage.date)}`}
-        </button>
-      ))}
+      {stages.map((stage, index) => {
+        const day = shortDate(stage.result === "upcoming" ? stage.date : stage.done_on);
+        return (
+          <button
+            key={`${stage.kind}-${index}`}
+            type="button"
+            onClick={(e) => open(index, e.currentTarget)}
+            title={stageTitle(stage)}
+            aria-label={`${stageName(stage)}, ${RESULT_NAMES[stage.result]}${day && `, ${day}`}. Edit`}
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
+              chipTone(stage.result),
+            )}
+          >
+            {stage.kind === "other" && stage.note.trim()
+              ? stage.note.trim().slice(0, 12)
+              : STAGE_SHORT[stage.kind]}
+            {stage.result === "passed" && " ✓"}
+            {stage.result === "failed" && " ✗"}
+            {stage.result === "done" && " done"}
+            {day && ` ${day}`}
+          </button>
+        );
+      })}
       <button
         type="button"
         onClick={(e) => open(-1, e.currentTarget)}
@@ -228,33 +270,102 @@ export function StagesCell({
       >
         <Plus className="size-3.5" />
       </button>
-      {editing !== null && (
-        <StageEditor
-          key={editing}
-          isNew={editing === -1}
-          anchor={anchor}
-          trigger={trigger}
-          label={editing === -1 ? `Add a stage for ${label}` : `Edit stage for ${label}`}
-          initial={
-            editing === -1
-              ? { kind: nextKind(stages), date: null, result: "upcoming", note: "" }
-              : stages[editing]
-          }
-          onClose={close}
-          onSave={(stage) => {
-            onChange(
-              editing === -1
-                ? [...stages, stage]
-                : stages.map((s, i) => (i === editing ? stage : s)),
-            );
-            close();
-          }}
-          onRemove={() => {
-            onChange(stages.filter((_, i) => i !== editing));
-            close();
-          }}
-        />
+      {editor}
+    </div>
+  );
+}
+
+/** One row per stage: what it was, when it was due, when it was done, and how it went. */
+export function StagesTable(props: StagesProps) {
+  const { stages, label, onChange } = props;
+  const { open, editor } = useStageEditor(props);
+  return (
+    <div className="relative space-y-2">
+      {stages.length > 0 && (
+        <table className="w-full text-sm">
+          <thead className="text-muted-foreground text-left text-xs">
+            <tr>
+              <th className="py-1 pr-2 font-medium">Step</th>
+              <th className="py-1 pr-2 font-medium">Due</th>
+              <th className="py-1 pr-2 font-medium">Done</th>
+              <th className="py-1 text-right font-medium">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stages.map((stage, index) => {
+              const when = timing(stage);
+              return (
+                <tr
+                  key={`${stage.kind}-${index}`}
+                  onClick={(e) => open(index, e.currentTarget)}
+                  className="hover:bg-accent/50 cursor-pointer border-t align-top"
+                >
+                  <td className="py-1.5 pr-2">
+                    {/* The row opens the editor; the button makes that work from the keyboard. */}
+                    <button type="button" className="text-left font-medium hover:underline">
+                      {stageName(stage)}
+                    </button>
+                    {stage.kind !== "other" && stage.note.trim() && (
+                      <span className="text-muted-foreground block text-xs break-words">
+                        {stage.note}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap">{shortDate(stage.date) || "–"}</td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap">
+                    {shortDate(stage.done_on) || "–"}
+                    {when && (
+                      <span
+                        className={cn(
+                          "block text-xs",
+                          when.late ? "text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        {when.text}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {stage.result === "upcoming" ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs"
+                        aria-label={`Mark ${stageName(stage)} done`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onChange(stages.map((s, i) => (i === index ? withResult(s, "done") : s)));
+                        }}
+                      >
+                        <Check /> Mark done
+                      </Button>
+                    ) : (
+                      <span
+                        className={cn(
+                          "inline-block rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
+                          chipTone(stage.result),
+                        )}
+                      >
+                        {stage.result === "done" ? "Waiting" : RESULT_NAMES[stage.result]}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-muted-foreground"
+        aria-label={`Add a test or interview for ${label}`}
+        onClick={(e) => open(-1, e.currentTarget)}
+      >
+        <Plus /> Add a test or interview
+      </Button>
+      {editor}
     </div>
   );
 }

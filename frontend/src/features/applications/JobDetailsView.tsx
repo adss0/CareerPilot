@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { StagesTable } from "@/features/tracker/StagesCell";
 import { formatDateTime } from "@/lib/dates";
 
 import { JobFormView } from "./JobFormView";
@@ -13,7 +14,7 @@ import type { JobDetailsViewModel } from "./useJobDetailsViewModel";
 export function JobDetailsView(vm: JobDetailsViewModel) {
   if (!vm.values) return null;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Card>
         <CardHeader>
           <CardTitle>Job details & notes</CardTitle>
@@ -53,29 +54,45 @@ export function JobDetailsView(vm: JobDetailsViewModel) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Timeline</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol className="relative space-y-4 border-l pl-4" aria-label="Status history">
-            {[...vm.history].reverse().map((entry, index) => (
-              <li key={index} className="text-sm">
-                <span
-                  className="bg-primary absolute -left-[5px] mt-1.5 size-2.5 rounded-full"
-                  aria-hidden
-                />
-                <p className="font-medium">
-                  {entry.from_status
-                    ? `${STATUS_LABELS[entry.from_status]} → ${STATUS_LABELS[entry.to_status]}`
-                    : `Added as ${STATUS_LABELS[entry.to_status]}`}
-                </p>
-                <p className="text-muted-foreground text-xs">{formatDateTime(entry.changed_at)}</p>
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Tests & interviews</CardTitle>
+            <CardDescription>
+              What each one was, when it was due and when you did it.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StagesTable stages={vm.stages} label="this job" onChange={vm.saveStages} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Timeline</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="relative space-y-4 border-l pl-4" aria-label="Status history">
+              {[...vm.history].reverse().map((entry, index) => (
+                <li key={index} className="text-sm">
+                  <span
+                    className="bg-primary absolute -left-[5px] mt-1.5 size-2.5 rounded-full"
+                    aria-hidden
+                  />
+                  <p className="font-medium">
+                    {entry.from_status
+                      ? `${STATUS_LABELS[entry.from_status]} → ${STATUS_LABELS[entry.to_status]}`
+                      : `Added as ${STATUS_LABELS[entry.to_status]}`}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {formatDateTime(entry.changed_at)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

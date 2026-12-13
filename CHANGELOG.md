@@ -2,6 +2,19 @@
 
 All notable changes to CareerPilot. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-13
+
+### Added
+
+- **When each test or interview was due, and when you did it.** Every stage now keeps both dates. Marking one Done, Passed or Didn't pass fills in today's date by itself (or the interview's own date, if it has passed), and you can change it. The due date stays.
+- **A "Tests & interviews" table** in the job's side panel and on its Details & timeline tab: what it was, due, done and result, one line each, with "2 days early" or "1 day late" for tests. **Mark done** does it in one click.
+- **"What was it?"** on every stage, for a note like "SHL numerical, 40 min".
+
+### Changed
+
+- The chips in the sheet show the day a stage was done, and the calendar shows a finished stage on that day. The Excel export includes both dates and the note.
+- Stages finished before this version have no done date, so it shows "–" until you add one.
+
 ## [1.10.4] - 2026-11-20
 
 ### Fixed

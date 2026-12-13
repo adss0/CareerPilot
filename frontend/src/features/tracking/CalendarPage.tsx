@@ -57,7 +57,8 @@ export function CalendarView(vm: CalendarViewModel) {
           <h1 className="text-2xl font-bold tracking-tight">Calendar</h1>
           <p className="text-muted-foreground text-sm">
             Tests and interview stages (blue), interviews (green), closing dates (red) and
-            follow-ups (amber). Add a stage with a date in the sheet and it appears here.
+            follow-ups (amber). Add a stage with a date in the sheet and it appears here; once it's
+            done, it moves to the day you did it.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -105,8 +106,8 @@ export function CalendarView(vm: CalendarViewModel) {
                 >
                   {day.date.getDate()}
                 </span>
-                {day.events.map((e) => (
-                  <EventChip key={`${e.kind}-${e.application_id}`} event={e} />
+                {day.events.map((e, i) => (
+                  <EventChip key={`${e.kind}-${e.application_id}-${i}`} event={e} />
                 ))}
               </div>
             ))}
@@ -118,8 +119,8 @@ export function CalendarView(vm: CalendarViewModel) {
       <Card className="md:hidden">
         <CardContent className="space-y-2 text-sm">
           {vm.events.length === 0 && <p className="text-muted-foreground">Nothing this month.</p>}
-          {vm.events.map((e) => (
-            <div key={`${e.kind}-${e.application_id}`} className="flex items-center gap-3">
+          {vm.events.map((e, i) => (
+            <div key={`${e.kind}-${e.application_id}-${i}`} className="flex items-center gap-3">
               <span className="text-muted-foreground w-16 shrink-0">
                 {parseServerDate(e.date).toLocaleDateString(undefined, {
                   day: "numeric",
