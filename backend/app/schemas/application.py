@@ -24,10 +24,19 @@ class Stage(BaseModel):
     """One step of the hiring process, e.g. an online test or an assessment centre."""
 
     kind: StageKind
+    # When it's due (a test) or takes place (an interview). Kept once it's done.
     date: Day | None = None  # (the field is called date, so the type is aliased)
+    done_on: Day | None = None  # the day it was actually done; None if not done or not known
     # done: taken, and waiting for the result.
     result: Literal["upcoming", "done", "passed", "failed"] = "upcoming"
-    note: str = Field(default="", max_length=100)  # e.g. a name for "other", or a time
+    # What it was, e.g. "SHL numerical, 40 min". For "other" it's the step's name.
+    note: str = Field(default="", max_length=100)
+
+    @model_validator(mode="after")
+    def _upcoming_has_no_done_date(self):
+        if self.result == "upcoming":
+            self.done_on = None
+        return self
 
 
 Sponsorship = Literal["yes", "no", "unsure"]

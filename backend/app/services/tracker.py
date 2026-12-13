@@ -19,7 +19,7 @@ INTERVIEWS = {"video", "phone", "technical", "assessment_centre", "final"}
 DUE_DAYS = 7
 
 
-def _day(value: date) -> str:
+def day_text(value: date) -> str:
     return f"{value.day} {value:%b}"
 
 
@@ -55,10 +55,10 @@ def _stage_step(stage: Stage, today: date) -> str:
             f"Do the {name.lower()}" if stage.kind in TESTS else f"Prepare for the {name.lower()}"
         )
     if stage.date < today:
-        return f"{name} was due {_day(stage.date)}: update it"
+        return f"{name} was due {day_text(stage.date)}: update it"
     if stage.kind in TESTS:
-        return f"Do the {name.lower()} by {_day(stage.date)}"
-    return f"{name} on {_day(stage.date)}"
+        return f"Do the {name.lower()} by {day_text(stage.date)}"
+    return f"{name} on {day_text(stage.date)}"
 
 
 def next_step(application: Application, today: date | None = None) -> str:
@@ -79,7 +79,7 @@ def next_step(application: Application, today: date | None = None) -> str:
     if status == ApplicationStatus.INTERVIEW:
         when = application.interview_at
         return (
-            f"Prepare for the interview ({_day(when.date())})"
+            f"Prepare for the interview ({day_text(when.date())})"
             if when
             else ("Prepare for the interview")
         )

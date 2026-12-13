@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 
 import { jobLink } from "./jobLink";
 import { openAddJob } from "./addJob";
-import { StagesCell } from "./StagesCell";
+import { StagesCell, StagesTable } from "./StagesCell";
 import type { TrackerViewModel } from "./useTrackerViewModel";
 
 const STATUSES = Object.entries(STATUS_LABELS) as [ApplicationStatus, string][];
@@ -383,6 +383,15 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
             <Link to={`/applications/${job.id}`}>All details</Link>
           </Button>
         </div>
+
+        <section className="text-sm">
+          <h3 className="mb-1 font-medium">Tests & interviews</h3>
+          <StagesTable
+            stages={job.stages}
+            label={`${job.company} – ${job.role} (side panel)`}
+            onChange={(stages) => vm.update(job.id, { stages })}
+          />
+        </section>
 
         {hasSummary ? (
           <JobSummaryView summary={summary} />

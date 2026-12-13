@@ -33,6 +33,17 @@ def test_calendar_shows_stages_and_closing_dates(client, make_application):
     assert outside.json() == []
 
 
+def test_calendar_shows_a_done_stage_on_the_day_it_was_done(client, make_application):
+    done = {"kind": "online_test", "date": iso(5), "done_on": iso(2), "result": "done"}
+    undated = {"kind": "video", "done_on": iso(3), "result": "passed"}
+    make_application(status="sent", stages=[done, undated])
+    events = client.get(f"/api/calendar?start={iso(-1)}T00:00:00&end={iso(30)}T00:00:00").json()
+    assert [(e["label"], e["date"][:10]) for e in events] == [
+        ("Online test", iso(2)),
+        ("Video interview", iso(3)),
+    ]
+
+
 def test_tests_and_interviews_coming_up_are_announced(client, make_application):
     make_application(
         company="Acme Ltd",

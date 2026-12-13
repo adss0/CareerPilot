@@ -7,6 +7,7 @@ import pytest
 from openpyxl import load_workbook
 
 from app.models import Application, ApplicationStatus
+from app.services.excel_export import stages_text
 from app.services.tracker import next_step
 
 TODAY = date(2026, 11, 13)
@@ -105,7 +106,13 @@ def test_tracker_summary_and_columns(client, make_application):
     items = client.get("/api/applications?sort=created_at").json()["items"]
     upcoming = items[1]
     assert upcoming["stages"] == [
-        {"kind": "online_test", "date": "2099-11-25", "result": "upcoming", "note": ""}
+        {
+            "kind": "online_test",
+            "date": "2099-11-25",
+            "done_on": None,
+            "result": "upcoming",
+            "note": "",
+        }
     ]
     assert upcoming["next_step"] == "Do the online test by 25 Nov"
 
@@ -130,6 +137,34 @@ def test_edit_stages(client, make_application):
     assert client.patch(url, json={"stages": [{"kind": "lunch"}]}).status_code == 422
     assert client.patch(url, json={"stages": [{"kind": "video"}] * 21}).status_code == 422
     assert client.patch(url, json={"stages": []}).json()["stages"] == []
+
+
+def test_done_date_is_kept_beside_the_due_date(client, make_application):
+    url = f"/api/applications/{make_application(status='sent')['id']}"
+    test = {
+        "kind": "online_test",
+        "date": "2026-12-14",
+        "done_on": "2026-12-12",
+        "result": "done",
+        "note": "SHL numerical",
+    }
+    assert client.patch(url, json={"stages": [test]}).json()["stages"] == [test]
+    assert client.get(url).json()["stages"] == [test]
+    # Back to upcoming: it hasn't been done, so there's no done date.
+    back = client.patch(url, json={"stages": [{**test, "result": "upcoming"}]}).json()["stages"][0]
+    assert (back["date"], back["done_on"]) == ("2026-12-14", None)
+    bad = client.patch(url, json={"stages": [{**test, "done_on": "soon"}]})
+    assert bad.status_code == 422
+
+
+def test_export_says_what_was_done_and_when():
+    full = {**stage(when=date(2026, 12, 14), result="done", note="SHL"), "done_on": "2026-12-12"}
+    no_due = {**stage("video", result="passed"), "done_on": "2026-12-15"}
+    saved_before = stage("other", date(2026, 12, 20), "passed", "Case study")  # no done_on key
+    assert stages_text(job(stages=[full, no_due, saved_before])) == (
+        "Online test: SHL (done 12 Dec, due 14 Dec) · "
+        "Video interview ✓ (done 15 Dec) · Case study ✓ (20 Dec)"
+    )
 
 
 def test_export_uses_tracker_columns(client, make_application):

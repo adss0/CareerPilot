@@ -91,7 +91,8 @@ class Application(SQLModel, table=True):
     sponsorship: str = Field(
         default="unsure", max_length=10, sa_column_kwargs={"server_default": "unsure"}
     )
-    # Interview stages: [{"kind", "date", "result", "note"}] (see app/schemas/application.py)
+    # Interview stages: [{"kind", "date", "done_on", "result", "note"}]
+    # (see app/schemas/application.py)
     stages: list[dict] = Field(default_factory=list, sa_column=_json_list())
     # A found job's id on the job board ("reed:12345"), so it isn't saved twice.
     external_id: str = Field(
