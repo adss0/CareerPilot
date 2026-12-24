@@ -39,7 +39,16 @@ def job(status="sent", stages=(), deadline="", interview=None):
         (job("imported"), "Apply"),
         (job("imported", deadline="Rolling"), "Apply"),
         (job("drafted", deadline="30/11/2026"), "Apply by 30/11/2026"),
+        (
+            job("imported", deadline="01/11/2026"),
+            "Closed 1 Nov: check if it's still open",
+        ),
         (job("sent"), "Wait for a reply"),
+        (job("interview", [stage(result="done")]), "Prepare for the interview"),
+        (
+            job("interview", [stage("video", result="done")]),
+            "Wait for the video interview result",
+        ),
         (job("sent", [stage(when=date(2026, 11, 25))]), "Do the online test by 25 Nov"),
         (job("sent", [stage(when=date(2026, 11, 1))]), "Online test was due 1 Nov: update it"),
         (job("sent", [stage()]), "Do the online test"),

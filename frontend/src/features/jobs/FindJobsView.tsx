@@ -15,7 +15,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useEscape } from "@/lib/useEscape";
+import { useScrollBack } from "@/lib/useScrollBack";
 import { cn } from "@/lib/utils";
 
 import { OTHER_SITES, siteSearchUrl, type JobListing } from "./api";
@@ -321,16 +323,12 @@ function DetailsPanel({ vm }: { vm: FindJobsViewModel }) {
 export function FindJobsView(vm: FindJobsViewModel) {
   const result = vm.result;
   const list = vm.tab === "shortlist" ? vm.shortlist : (result?.jobs ?? []);
-
-  // Coming back with a job still open: scroll its row into view, once.
-  const listRef = useRef<HTMLUListElement>(null);
-  const returnTo = useRef(vm.selectedId);
-  useEffect(() => {
-    if (!returnTo.current || list.length === 0) return;
-    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
-    rows.find((row) => row.dataset.job === returnTo.current)?.scrollIntoView({ block: "center" });
-    returnTo.current = null;
-  }, [list.length]);
+  const listRef = useScrollBack<HTMLUListElement>(vm.selectedId, list.length);
+  const { select } = vm;
+  useEscape(
+    vm.selectedId !== null,
+    useCallback(() => select(null), [select]),
+  );
 
   return (
     <div className="space-y-6">

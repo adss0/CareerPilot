@@ -41,7 +41,10 @@ export function JobDetailsView(vm: JobDetailsViewModel) {
               className="text-destructive hover:text-destructive ml-auto"
               onClick={() => {
                 if (
-                  window.confirm("Delete this job and all its cover letters? This can't be undone.")
+                  window.confirm(
+                    "Move this job and its cover letters to the recycle bin? " +
+                      "You can restore it for 30 days.",
+                  )
                 ) {
                   vm.remove();
                 }

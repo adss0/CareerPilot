@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { listCvs } from "@/features/profile/api";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   deleteApplication,
@@ -53,6 +54,7 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
   const values = draft ?? saved;
   const problems = values && showProblems ? validateJob(values) : {};
   const isDirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved));
+  useUnsaved(isDirty);
 
   const saveMutation = useMutation({
     mutationFn: (v: JobFormValues) => updateApplication(applicationId, toJobInput(v)),
@@ -78,7 +80,7 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     mutationFn: () => deleteApplication(applicationId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["applications"] });
-      toast.success("Job deleted.");
+      toast.success("Moved to the recycle bin. You can restore it for 30 days.");
       navigate("/applications");
     },
     onError: (e) => toast.error(errorText(e)),
@@ -108,6 +110,9 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
       setDraft(null);
       setShowProblems(false);
     },
-    remove: () => deleteMutation.mutate(),
+    remove: () => {
+      setDraft(null); // nothing left to save
+      deleteMutation.mutate();
+    },
   };
 }

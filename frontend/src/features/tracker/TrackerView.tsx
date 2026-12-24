@@ -16,7 +16,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,8 @@ import type {
 import { JobSummaryView } from "@/features/jobs/JobSummaryView";
 import { API_BASE } from "@/lib/apiClient";
 import { formatDate } from "@/lib/dates";
+import { useEscape } from "@/lib/useEscape";
+import { useScrollBack } from "@/lib/useScrollBack";
 import { cn } from "@/lib/utils";
 
 import { jobLink } from "./jobLink";
@@ -102,9 +104,10 @@ function Totals({ vm }: { vm: TrackerViewModel }) {
 
 function TrackerTable({ vm }: { vm: TrackerViewModel }) {
   const cell = "px-2 py-1.5 align-middle";
+  const listRef = useScrollBack<HTMLTableSectionElement>(vm.selected?.id ?? null, vm.items.length);
   return (
     <div className="bg-card shadow-card overflow-x-auto rounded-2xl border">
-      <table className="w-full min-w-[1000px] text-sm">
+      <table className="w-full min-w-[920px] text-sm">
         <thead className="bg-muted text-muted-foreground text-left text-xs tracking-wide uppercase">
           <tr>
             <th className={cn(cell, "w-10 pl-4")}>
@@ -118,17 +121,18 @@ function TrackerTable({ vm }: { vm: TrackerViewModel }) {
             </th>
             <th className={cn(cell, "font-medium")}>Company</th>
             <th className={cn(cell, "font-medium")}>Role</th>
-            <th className={cn(cell, "w-36 font-medium")}>Application deadline</th>
-            <th className={cn(cell, "w-36 font-medium")}>Status</th>
-            <th className={cn(cell, "w-28 font-medium")}>Sponsorship</th>
-            <th className={cn(cell, "min-w-56 font-medium")}>Stages</th>
-            <th className={cn(cell, "pr-4 font-medium")}>Next step</th>
+            <th className={cn(cell, "min-w-30 font-medium")}>Application deadline</th>
+            <th className={cn(cell, "min-w-36 font-medium")}>Status</th>
+            <th className={cn(cell, "min-w-28 font-medium")}>Sponsorship</th>
+            <th className={cn(cell, "min-w-36 font-medium")}>Stages</th>
+            <th className={cn(cell, "min-w-40 pr-4 font-medium")}>Next step</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={listRef}>
           {vm.items.map((a) => (
             <tr
               key={a.id}
+              data-job={a.id}
               onClick={() => vm.select(a.id)}
               aria-selected={vm.selected?.id === a.id}
               className={cn(
@@ -213,7 +217,7 @@ function TrackerTable({ vm }: { vm: TrackerViewModel }) {
                 {a.due_label && (
                   <Badge
                     variant={a.due_level === "overdue" ? "destructive" : "warning"}
-                    className="mt-1"
+                    className="mt-1 whitespace-normal"
                   >
                     <Clock /> {a.due_label}
                   </Badge>
@@ -337,7 +341,10 @@ function RecycleBin({ vm }: { vm: TrackerViewModel }) {
   );
 }
 
+const NOT_APPLIED: ApplicationStatus[] = ["imported", "drafted", "ready"];
+
 function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
+  const toApply = NOT_APPLIED.includes(job.status);
   const summary = job.job_summary ?? {};
   const hasSummary = Boolean(summary.summary);
   return (
@@ -369,9 +376,9 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
+          <Button variant={toApply ? "default" : "outline"} asChild>
             <Link to={`/applications/${job.id}/apply`}>
-              <Send /> Apply
+              <Send /> {toApply ? "Apply" : "Apply page"}
             </Link>
           </Button>
           <Button variant="outline" asChild>
@@ -408,7 +415,7 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
         ) : (
           <p className="text-muted-foreground text-sm">
             No job description yet. Paste the job ad in{" "}
-            <Link to={`/applications/${job.id}`} className="text-primary underline">
+            <Link to={`/applications/${job.id}?tab=details`} className="text-primary underline">
               All details
             </Link>{" "}
             to get a summary and a tailored CV and letter.
@@ -442,6 +449,11 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
 
 export function TrackerView(vm: TrackerViewModel) {
   const [confirmAll, setConfirmAll] = useState(false);
+  const { select } = vm;
+  useEscape(
+    vm.selected !== null,
+    useCallback(() => select(null), [select]),
+  );
   const empty =
     !vm.isLoading &&
     vm.items.length === 0 &&
@@ -450,7 +462,8 @@ export function TrackerView(vm: TrackerViewModel) {
     !vm.group &&
     !vm.hideClosed;
   return (
-    <div className="space-y-5">
+    // Room at the bottom so the floating "Add job" never covers the last row.
+    <div className="space-y-5 pb-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Applications</h1>
@@ -614,7 +627,21 @@ export function TrackerView(vm: TrackerViewModel) {
                   <Loader2 className="size-4 animate-spin" /> Loading…
                 </p>
               ) : vm.items.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No jobs match your search.</p>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
+                  <p>No jobs match your search and filters.</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      vm.setSearch("");
+                      vm.setStatus("");
+                      vm.setGroup("");
+                      vm.setHideClosed(false);
+                    }}
+                  >
+                    Show every job
+                  </Button>
+                </div>
               ) : vm.view === "board" ? (
                 <BoardView
                   items={vm.items}

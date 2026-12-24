@@ -26,6 +26,7 @@ import type {
   TrackerSummary,
 } from "@/features/applications/types";
 import { errorText } from "@/lib/apiClient";
+import { useSessionState } from "@/lib/useSessionState";
 
 export const TRACKER_LIMIT = 200;
 const VIEW_KEY = "careerpilot.trackerView";
@@ -92,12 +93,14 @@ function readView(): TrackerViewMode {
 export function useTrackerViewModel(): TrackerViewModel {
   const queryClient = useQueryClient();
   const [view, setViewState] = useState<TrackerViewMode>(readView);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ApplicationStatus | "">("");
-  const [group, setGroup] = useState<TrackerGroup | "">("");
-  const [sort, setSort] = useState<Sort>("created_at"); // the order you added them, like a sheet
+  // Kept while you look at another page, so coming back shows the same jobs and open panel.
+  const [search, setSearch] = useSessionState("tracker.search", "");
+  const [status, setStatus] = useSessionState<ApplicationStatus | "">("tracker.status", "");
+  const [group, setGroup] = useSessionState<TrackerGroup | "">("tracker.group", "");
+  // The order you added them, like a sheet.
+  const [sort, setSort] = useSessionState<Sort>("tracker.sort", "created_at");
   const [hideClosed, setHideClosedState] = useState(readHide);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useSessionState<number | null>("tracker.open", null);
   const [error, setError] = useState<string | null>(null);
 
   const listQuery = useQuery({
@@ -131,7 +134,8 @@ export function useTrackerViewModel(): TrackerViewModel {
       setError(null);
       refresh();
     },
-    onError: (e) => setError(errorText(e)),
+    // A toast: the message at the top of the page is out of sight far down a long list.
+    onError: (e) => toast.error(`Not saved. ${errorText(e)}`),
   });
 
   const summarizeMutation = useMutation({

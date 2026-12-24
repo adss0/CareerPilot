@@ -61,6 +61,10 @@ def _stage_step(stage: Stage, today: date) -> str:
     return f"{name} on {day_text(stage.date)}"
 
 
+def _reached_interview_stage(done: list[Stage]) -> bool:
+    return any(s.kind in INTERVIEWS for s in done)
+
+
 def next_step(application: Application, today: date | None = None) -> str:
     today = today or date.today()
     status = application.status
@@ -74,7 +78,9 @@ def next_step(application: Application, today: date | None = None) -> str:
     done = stages(application)
     if done and done[-1].result == "failed":
         return f"Didn't pass the {stage_name(done[-1]).lower()}: update the status"
-    if done and done[-1].result == "done":
+    # An interview offered since then is what matters, not the test before it.
+    interviewing = status == ApplicationStatus.INTERVIEW and not _reached_interview_stage(done)
+    if done and done[-1].result == "done" and not interviewing:
         return f"Wait for the {stage_name(done[-1]).lower()} result"
     if status == ApplicationStatus.INTERVIEW:
         when = application.interview_at
@@ -85,6 +91,9 @@ def next_step(application: Application, today: date | None = None) -> str:
         )
     if status in NOT_APPLIED:
         deadline = application.application_deadline.strip()
+        closes = parse_day(deadline)
+        if closes and closes < today:
+            return f"Closed {day_text(closes)}: check if it's still open"
         if deadline and deadline.casefold() != "rolling":
             return f"Apply by {deadline}"
         return "Apply"
@@ -106,9 +115,10 @@ def _in_progress(a: Application) -> bool:
 
 
 def _reached_interview(a: Application) -> bool:
-    return a.status in {ApplicationStatus.INTERVIEW, ApplicationStatus.OFFER} or any(
-        s.kind in INTERVIEWS for s in stages(a)
-    )
+    return a.status in {
+        ApplicationStatus.INTERVIEW,
+        ApplicationStatus.OFFER,
+    } or _reached_interview_stage(stages(a))
 
 
 # The totals above the tracker. Each is also a filter for the list underneath.

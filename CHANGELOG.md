@@ -2,6 +2,35 @@
 
 All notable changes to CareerPilot. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-24
+
+From a full user test of every page.
+
+### Added
+
+- **A warning before you lose unsaved edits.** Leaving your profile, a job's details, a cover letter, a tailored CV or the settings with unsaved changes now asks first. Before, they just disappeared.
+- **Esc closes the side panel** on Applications and Find jobs.
+- "Show every job" when your search or filters hide everything, and "Find the next job" once you've applied.
+
+### Changed
+
+- **Applications and the Calendar keep your place too.** Your search, filters, sort order, open job and month are still there when you come back from another page, until you close the app.
+- The sheet fits a normal laptop window: Status shows in full instead of "App" or "Reje", and Next step no longer runs off the edge.
+- Next step is smarter: a job whose closing date has passed says so instead of "Apply by" an old date, and a job at interview says to prepare for the interview instead of waiting for an earlier test.
+- For jobs you've already applied to, the side panel's main button is now a quieter "Apply page".
+- "Build both with Gemini" is now "Build both with AI", as it uses whichever AI you chose. The key pages in Settings are links you can click.
+
+### Fixed
+
+- A page that crashed, or a bad link, showed a technical error with no way back. It now explains and offers "Try again" and the dashboard.
+- Deleting a job from its own page said it couldn't be undone. It goes to the recycle bin for 30 days, and the message now says so.
+- A change in the sheet that couldn't be saved now says so in a pop-up you can see from anywhere on the page.
+- "Continue applying" no longer points to a job you've deleted.
+
+### Security
+
+- Updated the library that reads PDFs (pypdf 7.2.0), which had a known security problem.
+
 ## [1.11.0] - 2026-12-24
 
 ### Added
