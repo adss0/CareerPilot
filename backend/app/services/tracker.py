@@ -17,10 +17,19 @@ CLOSED = {ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN}
 TESTS = {"online_test"}
 INTERVIEWS = {"video", "phone", "technical", "assessment_centre", "final"}
 DUE_DAYS = 7
+FORGET_DAYS = 14  # a date missed longer ago than this no longer counts as due
+QUIET_DAYS = 21  # this long without a word is worth chasing
 
 
 def day_text(value: date) -> str:
     return f"{value.day} {value:%b}"
+
+
+def stage_day(stage: Stage) -> str:
+    """e.g. "25 Nov, 17:00" ("" when it has no date)."""
+    if stage.date is None:
+        return ""
+    return day_text(stage.date) + (f", {stage.time}" if stage.time else "")
 
 
 def stages(application: Application) -> list[Stage]:
@@ -44,7 +53,7 @@ def stage_name(stage: Stage) -> str:
 def next_stage(application: Application) -> Stage | None:
     upcoming = [s for s in stages(application) if s.result == "upcoming"]
     # Dated stages first, soonest first; undated ones after, in the order they were added.
-    upcoming.sort(key=lambda s: (s.date is None, s.date or date.max))
+    upcoming.sort(key=lambda s: (s.date is None, s.date or date.max, s.time or "24"))
     return upcoming[0] if upcoming else None
 
 
@@ -57,8 +66,8 @@ def _stage_step(stage: Stage, today: date) -> str:
     if stage.date < today:
         return f"{name} was due {day_text(stage.date)}: update it"
     if stage.kind in TESTS:
-        return f"Do the {name.lower()} by {day_text(stage.date)}"
-    return f"{name} on {day_text(stage.date)}"
+        return f"Do the {name.lower()} by {stage_day(stage)}"
+    return f"{name} on {stage_day(stage)}"
 
 
 def _reached_interview_stage(done: list[Stage]) -> bool:
@@ -185,6 +194,8 @@ def due_dates(application: Application, today: date | None = None) -> list[DueIt
             label = f"{name} {'was due' if days < 0 else 'due'} {_when(days)}"
         else:
             label = f"{name} {_when(days)}" if days >= 0 else f"{name} was {_when(days)}"
+        if stage.time and days >= 0:
+            label += f" at {stage.time}"
         items.append(item("stage", stage.date, label))
     return items
 
@@ -205,6 +216,30 @@ def due_items(
         item
         for application in applications
         for item in due_dates(application, today)
-        if -14 <= item.days_left <= days  # forget long-gone dates
+        if -FORGET_DAYS <= item.days_left <= days  # forget long-gone dates
     ]
     return sorted(items, key=lambda d: d.days_left)
+
+
+def due_order(application: Application) -> int:
+    """For sorting by what's due next: just missed, then soonest, then jobs with no date."""
+    days = [d.days_left for d in due_dates(application) if d.days_left >= -FORGET_DAYS]
+    if days:
+        return min(days)
+    return 100_001 if application.status in CLOSED else 100_000
+
+
+def quiet_days(application: Application, today: date | None = None) -> int | None:
+    """How long you've heard nothing, once that's a few weeks. None when a reply isn't what
+    you're waiting for, or when it's not known when you applied."""
+    if application.status not in {ApplicationStatus.SENT, ApplicationStatus.FOLLOWED_UP}:
+        return None
+    if next_stage(application):
+        return None
+    last_news = [s.done_on or s.date for s in stages(application)]
+    last_news += [w and w.date() for w in (application.applied_at, application.last_contact_at)]
+    known = [day for day in last_news if day]
+    if not known:
+        return None
+    days = ((today or date.today()) - max(known)).days
+    return days if days >= QUIET_DAYS else None

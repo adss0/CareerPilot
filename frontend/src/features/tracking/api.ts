@@ -46,6 +46,7 @@ export interface CalendarEvent {
   company: string;
   role: string;
   label?: string; // e.g. "Online test"
+  time?: string; // an upcoming stage's own time, e.g. "17:00"
   result?: string; // a stage's result: upcoming / done / passed / failed
 }
 

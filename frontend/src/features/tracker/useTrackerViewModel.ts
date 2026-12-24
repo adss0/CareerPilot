@@ -25,6 +25,8 @@ import type {
   TrackerGroup,
   TrackerSummary,
 } from "@/features/applications/types";
+import { celebrate } from "@/components/celebrate";
+import { toastDeleted } from "@/features/applications/deleteToast";
 import { errorText } from "@/lib/apiClient";
 import { useSessionState } from "@/lib/useSessionState";
 
@@ -130,8 +132,9 @@ export function useTrackerViewModel(): TrackerViewModel {
   const updateMutation = useMutation({
     mutationFn: ({ id, changes }: { id: number; changes: ApplicationInput }) =>
       updateApplication(id, changes),
-    onSuccess: () => {
+    onSuccess: (_saved, { changes }) => {
       setError(null);
+      if (changes.status === "offer") celebrate("You got an offer!");
       refresh();
     },
     // A toast: the message at the top of the page is out of sight far down a long list.
@@ -152,11 +155,11 @@ export function useTrackerViewModel(): TrackerViewModel {
   const binQuery = useQuery({ queryKey: ["applications", "bin"], queryFn: listBin });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => deleteApplication(id),
-    onSuccess: () => {
+    mutationFn: (job: Application) => deleteApplication(job.id),
+    onSuccess: (_result, job) => {
       setSelectedId(null);
       refresh();
-      toast.success("Moved to the recycle bin. You can restore it for 30 days.");
+      toastDeleted(job.id, `${job.role} at ${job.company}`, refresh);
     },
     onError: (e) => setError(errorText(e)),
   });
@@ -236,9 +239,7 @@ export function useTrackerViewModel(): TrackerViewModel {
     },
     remove: (id) => {
       const job = items.find((a) => a.id === id);
-      if (job && window.confirm(`Move ${job.role} at ${job.company} to the recycle bin?`)) {
-        deleteMutation.mutate(id);
-      }
+      if (job) deleteMutation.mutate(job); // no question first: the message has an Undo
     },
     checked,
     toggleChecked: (id) =>

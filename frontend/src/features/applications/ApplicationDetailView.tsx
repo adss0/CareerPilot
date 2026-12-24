@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Loader2, PenLine, Send, Sparkles } from "lucid
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { SlidingTabs } from "@/components/SlidingTabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,32 +91,19 @@ export function ApplicationDetailView({
         </div>
       )}
 
-      <div role="tablist" aria-label="Sections" className="flex gap-1 border-b">
-        {(
+      <SlidingTabs
+        label="Sections"
+        value={tab}
+        onChange={setTab}
+        tabs={
           [
             ["letter", "Cover letter"],
             ["cv", "Tailored CV"],
             ["apply", "Apply"],
             ["details", "Details & timeline"],
           ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-              tab === value
-                ? "border-primary text-foreground"
-                : "text-muted-foreground border-transparent hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        }
+      />
 
       {tab === "details" ? (
         details

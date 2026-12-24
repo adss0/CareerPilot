@@ -133,6 +133,7 @@ class RecycleBin:
         deleted = row.deleted_at
         return BinItem(
             id=row.id or 0,
+            original_id=row.original_id,
             company=row.company,
             role=row.role,
             status=row.status,

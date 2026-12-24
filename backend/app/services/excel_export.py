@@ -9,7 +9,7 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.models import Application
-from app.services.tracker import day_text, next_step, stage_name, stages
+from app.services.tracker import day_text, next_step, stage_day, stage_name, stages
 
 # The words a job hunter uses in their own tracker.
 STATUS_LABELS = {"imported": "To apply", "sent": "Applied", "followed_up": "Followed up"}
@@ -109,7 +109,7 @@ def stages_text(application: Application) -> str:
     parts = []
     for stage in stages(application):
         what = f": {stage.note.strip()}" if stage.kind != "other" and stage.note.strip() else ""
-        due = day_text(stage.date) if stage.date else ""
+        due = stage_day(stage)
         if stage.done_on:
             dates = f"done {day_text(stage.done_on)}" + (f", due {due}" if due else "")
         else:

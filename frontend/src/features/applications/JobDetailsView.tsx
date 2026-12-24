@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { AppliedOn } from "./AppliedOn";
 import { StagesTable } from "@/features/tracker/StagesCell";
 import { formatDateTime } from "@/lib/dates";
 
@@ -39,16 +40,7 @@ export function JobDetailsView(vm: JobDetailsViewModel) {
             <Button
               variant="ghost"
               className="text-destructive hover:text-destructive ml-auto"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Move this job and its cover letters to the recycle bin? " +
-                      "You can restore it for 30 days.",
-                  )
-                ) {
-                  vm.remove();
-                }
-              }}
+              onClick={vm.remove}
             >
               <Trash2 />
               Delete job
@@ -65,7 +57,10 @@ export function JobDetailsView(vm: JobDetailsViewModel) {
               What each one was, when it was due and when you did it.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            {!["imported", "drafted", "ready"].includes(vm.values.status) && (
+              <AppliedOn value={vm.appliedAt} onSave={vm.saveAppliedAt} />
+            )}
             <StagesTable stages={vm.stages} label="this job" onChange={vm.saveStages} />
           </CardContent>
         </Card>

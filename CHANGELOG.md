@@ -8,12 +8,19 @@ From a full user test of every page.
 
 ### Added
 
+- **The day you applied**, in the side panel and on the job's Details & timeline tab. It's filled in when you mark a job as applied, and you can add or correct it, for example for jobs you imported.
+- **A time on tests and interviews**, such as "due 25 Nov, 17:00", shown in the sheet, reminders, calendar and Excel export.
+- **Sort by "What's due next"**: the nearest test, interview or closing date at the top.
+- **"No reply for 34 days"** on jobs where you've heard nothing for three weeks or more, so you know who to chase.
+- **Undo** when you delete a job. It goes straight to the recycle bin, without a question first.
+- **Animations:** the side panel slides in and out, the line under tabs slides across, search results appear one after another, the Dashboard's numbers count up the first time you open it, and a tick with a burst of colour marks an application or an offer. They're short, and calmer if Windows is set to show fewer animations.
 - **A warning before you lose unsaved edits.** Leaving your profile, a job's details, a cover letter, a tailored CV or the settings with unsaved changes now asks first. Before, they just disappeared.
 - **Esc closes the side panel** on Applications and Find jobs.
 - "Show every job" when your search or filters hide everything, and "Find the next job" once you've applied.
 
 ### Changed
 
+- The Dashboard's main buttons are now Find jobs and Add job. Import is still in the menu.
 - **Applications and the Calendar keep your place too.** Your search, filters, sort order, open job and month are still there when you come back from another page, until you close the app.
 - The sheet fits a normal laptop window: Status shows in full instead of "App" or "Reje", and Next step no longer runs off the edge.
 - Next step is smarter: a job whose closing date has passed says so instead of "Apply by" an old date, and a job at interview says to prepare for the interview instead of waiting for an earlier test.
@@ -23,7 +30,7 @@ From a full user test of every page.
 ### Fixed
 
 - A page that crashed, or a bad link, showed a technical error with no way back. It now explains and offers "Try again" and the dashboard.
-- Deleting a job from its own page said it couldn't be undone. It goes to the recycle bin for 30 days, and the message now says so.
+- Deleting a job from its own page said it couldn't be undone. It goes to the recycle bin for 30 days, with an Undo button.
 - A change in the sheet that couldn't be saved now says so in a pop-up you can see from anywhere on the page.
 - "Continue applying" no longer points to a job you've deleted.
 

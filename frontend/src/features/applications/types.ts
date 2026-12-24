@@ -53,6 +53,7 @@ export interface Application {
   next_step: string;
   due_label: string; // e.g. "Closes in 3 days"
   due_level: "" | "soon" | "overdue";
+  quiet_days?: number | null; // days without a word, once that's been a few weeks
 }
 
 /** A job already in the tracker that looks like the one being added. */
@@ -83,6 +84,7 @@ export type StageResult = "upcoming" | "done" | "passed" | "failed";
 export interface Stage {
   kind: StageKind;
   date: string | null; // yyyy-mm-dd: when it's due (a test) or takes place (an interview)
+  time?: string; // "17:00", or "" when only the day is known
   done_on: string | null; // yyyy-mm-dd: the day it was done; null if not done or not known
   result: StageResult;
   note: string; // what it was, e.g. "SHL numerical"; the step's name for "other"
@@ -90,6 +92,7 @@ export interface Stage {
 
 export interface BinItem {
   id: number;
+  original_id?: number | null; // the job's id before it was deleted
   company: string;
   role: string;
   status: string;

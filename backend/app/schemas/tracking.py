@@ -57,4 +57,5 @@ class CalendarEvent(BaseModel):
     company: str
     role: str
     label: str = ""  # e.g. "Online test" for a stage
+    time: str = ""  # an upcoming stage's own time, e.g. "17:00"
     result: str = ""  # a stage's result: upcoming / done / passed / failed

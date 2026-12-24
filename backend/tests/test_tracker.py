@@ -1,6 +1,6 @@
 """The simple tracker: interview stages, next steps, the totals at the top, and the export."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from io import BytesIO
 
 import pytest
@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 
 from app.models import Application, ApplicationStatus
 from app.services.excel_export import stages_text
-from app.services.tracker import next_step
+from app.services.tracker import due_dates, next_step, quiet_days
 
 TODAY = date(2026, 11, 13)
 
@@ -118,6 +118,7 @@ def test_tracker_summary_and_columns(client, make_application):
         {
             "kind": "online_test",
             "date": "2099-11-25",
+            "time": "",
             "done_on": None,
             "result": "upcoming",
             "note": "",
@@ -153,6 +154,7 @@ def test_done_date_is_kept_beside_the_due_date(client, make_application):
     test = {
         "kind": "online_test",
         "date": "2026-12-14",
+        "time": "",
         "done_on": "2026-12-12",
         "result": "done",
         "note": "SHL numerical",
@@ -191,3 +193,68 @@ def test_export_uses_tracker_columns(client, make_application):
         "Applied",
         "Online test ✓ · Assessment centre (12 Dec)",
     ]
+
+
+def test_a_stage_can_have_a_time(client, make_application):
+    app = make_application(status="sent")
+    url = f"/api/applications/{app['id']}"
+    test = {"kind": "online_test", "date": "2099-11-25", "time": "17:00"}
+    saved = client.patch(url, json={"stages": [test]}).json()
+    assert saved["stages"][0]["time"] == "17:00"
+    assert saved["next_step"] == "Do the online test by 25 Nov, 17:00"
+    # A time means nothing without its day, and nonsense is refused.
+    no_day = client.patch(url, json={"stages": [{**test, "date": None}]}).json()
+    assert no_day["stages"][0]["time"] == ""
+    assert client.patch(url, json={"stages": [{**test, "time": "25:99"}]}).status_code == 422
+
+    today = date(2026, 12, 14)
+    due = due_dates(job("sent", [{**stage(when=today), "time": "17:00"}]), today)
+    assert due[0].label == "Online test due today at 17:00"
+
+
+def test_quiet_days():
+    today = date(2026, 12, 24)
+
+    def quiet(status="sent", stages=(), applied=None):
+        application = job(status, stages)
+        application.applied_at = applied
+        return quiet_days(application, today)
+
+    long_ago = datetime(2026, 11, 24)
+    assert quiet(applied=long_ago) == 30
+    assert quiet(applied=datetime(2026, 12, 10)) is None  # too soon to worry
+    assert quiet() is None  # not known when you applied
+    assert quiet("rejected", applied=long_ago) is None
+    assert quiet(applied=long_ago, stages=[stage(when=date(2027, 1, 5))]) is None  # test to do
+    done = {**stage(result="done"), "done_on": "2026-12-01"}
+    assert quiet(applied=long_ago, stages=[done]) == 23  # counted from the test
+
+
+def test_sort_by_what_is_due(client, make_application):
+    day = date.today()
+
+    def add(company, days=None, status="sent"):
+        stages = [] if days is None else [stage(when=day + timedelta(days=days))]
+        make_application(company=company, status=status, stages=stages)
+
+    add("No date")
+    add("Later", 20)
+    add("Rejected", 1, status="rejected")
+    add("Soon", 2)
+    add("Just missed", -1)
+    add("Long gone", -60)
+    page = client.get("/api/applications", params={"sort": "due", "limit": 4}).json()
+    assert [a["company"] for a in page["items"]] == ["Just missed", "Soon", "Later", "No date"]
+    assert page["total"] == 6
+
+
+def test_the_applied_date_can_be_corrected(client, make_application):
+    app = make_application(status="sent")
+    assert app["applied_at"]  # filled in when it's added as applied
+    url = f"/api/applications/{app['id']}"
+    fixed = client.patch(url, json={"applied_at": "2026-10-05T12:00:00Z"}).json()
+    assert fixed["applied_at"].startswith("2026-10-05")
+    assert client.patch(url, json={"applied_at": None}).json()["applied_at"] is None
+
+    client.delete(url)
+    assert client.get("/api/bin").json()[0]["original_id"] == app["id"]

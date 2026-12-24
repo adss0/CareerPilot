@@ -19,6 +19,7 @@ import {
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { AppliedOn } from "@/features/applications/AppliedOn";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +36,7 @@ import type {
 import { JobSummaryView } from "@/features/jobs/JobSummaryView";
 import { API_BASE } from "@/lib/apiClient";
 import { formatDate } from "@/lib/dates";
+import { useLeaving } from "@/lib/motion";
 import { useEscape } from "@/lib/useEscape";
 import { useScrollBack } from "@/lib/useScrollBack";
 import { cn } from "@/lib/utils";
@@ -222,6 +224,15 @@ function TrackerTable({ vm }: { vm: TrackerViewModel }) {
                     <Clock /> {a.due_label}
                   </Badge>
                 )}
+                {!a.due_label && a.quiet_days != null && (
+                  <Badge
+                    variant="outline"
+                    className="mt-1 whitespace-normal"
+                    title="Worth a follow-up, or time to move on"
+                  >
+                    <Clock /> No reply for {a.quiet_days} days
+                  </Badge>
+                )}
               </td>
             </tr>
           ))}
@@ -343,12 +354,25 @@ function RecycleBin({ vm }: { vm: TrackerViewModel }) {
 
 const NOT_APPLIED: ApplicationStatus[] = ["imported", "drafted", "ready"];
 
-function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
+function SidePanel({
+  vm,
+  job,
+  leaving,
+}: {
+  vm: TrackerViewModel;
+  job: Application;
+  leaving: boolean;
+}) {
   const toApply = NOT_APPLIED.includes(job.status);
   const summary = job.job_summary ?? {};
   const hasSummary = Boolean(summary.summary);
   return (
-    <Card className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <Card
+      className={cn(
+        "lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto",
+        leaving ? "motion-panel-out" : "motion-panel",
+      )}
+    >
       <CardHeader className="gap-1">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -371,7 +395,17 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
           <p className="pt-1 text-sm">
             <span className="text-muted-foreground">Next step: </span>
             {job.next_step}
+            {job.quiet_days != null && (
+              <span className="text-muted-foreground"> · no reply for {job.quiet_days} days</span>
+            )}
           </p>
+        )}
+        {!toApply && (
+          <AppliedOn
+            key={job.id}
+            value={job.applied_at}
+            onSave={(applied_at) => vm.update(job.id, { applied_at })}
+          />
         )}
       </CardHeader>
       <CardContent className="space-y-4">
@@ -449,6 +483,7 @@ function SidePanel({ vm, job }: { vm: TrackerViewModel; job: Application }) {
 
 export function TrackerView(vm: TrackerViewModel) {
   const [confirmAll, setConfirmAll] = useState(false);
+  const panel = useLeaving(vm.selected);
   const { select } = vm;
   useEscape(
     vm.selected !== null,
@@ -559,6 +594,7 @@ export function TrackerView(vm: TrackerViewModel) {
               >
                 <option value="created_at">Order added</option>
                 <option value="-created_at">Newest first</option>
+                <option value="due">What's due next</option>
                 <option value="company">Company A–Z</option>
                 <option value="status">Status</option>
               </NativeSelect>
@@ -617,7 +653,7 @@ export function TrackerView(vm: TrackerViewModel) {
           <div
             className={cn(
               "grid items-start gap-5",
-              vm.selected && "lg:grid-cols-[minmax(0,1fr)_380px]",
+              panel.shown && "lg:grid-cols-[minmax(0,1fr)_380px]",
             )}
           >
             <div className="min-w-0 space-y-3">
@@ -652,7 +688,7 @@ export function TrackerView(vm: TrackerViewModel) {
                 <TrackerTable vm={vm} />
               )}
             </div>
-            {vm.selected && <SidePanel vm={vm} job={vm.selected} />}
+            {panel.shown && <SidePanel vm={vm} job={panel.shown} leaving={panel.leaving} />}
           </div>
         </>
       )}

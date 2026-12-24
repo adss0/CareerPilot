@@ -18,7 +18,14 @@ from app.schemas.application import (
 from app.services.excel_export import build_applications_workbook
 from app.services.recycle_bin import RecycleBin
 from app.services.sponsorship import detect_sponsorship
-from app.services.tracker import GROUPS, due_label, next_step, tracker_summary
+from app.services.tracker import (
+    GROUPS,
+    due_label,
+    due_order,
+    next_step,
+    quiet_days,
+    tracker_summary,
+)
 
 # Fields that may be cleared with null; null for any other field is ignored.
 NULLABLE_FIELDS = {
@@ -47,11 +54,17 @@ class ApplicationService:
 
     def search(self, *, group: str | None = None, **filters) -> tuple[list[Application], int]:
         """`group` is one of the totals above the tracker (applied, interviews...)."""
-        if not group:
+        by_due = filters.get("sort") == "due"  # worked out from the dates, not a column
+        if not group and not by_due:
             return self.repo.search(**filters)
         limit, offset = filters.pop("limit", 50), filters.pop("offset", 0)
-        everything, _ = self.repo.search(**filters, limit=100_000, offset=0)
-        matching = [a for a in everything if GROUPS[group](a)]
+        if by_due:
+            filters["sort"] = "created_at"
+        matching, _ = self.repo.search(**filters, limit=100_000, offset=0)
+        if group:
+            matching = [a for a in matching if GROUPS[group](a)]
+        if by_due:
+            matching.sort(key=due_order)
         return matching[offset : offset + limit], len(matching)
 
     def duplicates(self, company: str, role: str, job_url: str) -> list[DuplicateJob]:
@@ -88,6 +101,7 @@ class ApplicationService:
                         "next_step": next_step(application),
                         "due_label": due[0],
                         "due_level": due[1],
+                        "quiet_days": quiet_days(application),
                     }
                 )
             )
@@ -110,7 +124,7 @@ class ApplicationService:
         self._check_cv(values["cv_id"])
         application = self.repo.add(Application(**values))
         self._record_status(application, None, application.status)
-        if application.status == ApplicationStatus.SENT:
+        if application.status == ApplicationStatus.SENT and application.applied_at is None:
             application.applied_at = utcnow()
         self.session.commit()
         self.session.refresh(application)

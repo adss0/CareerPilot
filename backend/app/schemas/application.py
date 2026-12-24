@@ -26,6 +26,8 @@ class Stage(BaseModel):
     kind: StageKind
     # When it's due (a test) or takes place (an interview). Kept once it's done.
     date: Day | None = None  # (the field is called date, so the type is aliased)
+    # "17:00", or "" when only the day is known. Local time, as the employer wrote it.
+    time: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
     done_on: Day | None = None  # the day it was actually done; None if not done or not known
     # done: taken, and waiting for the result.
     result: Literal["upcoming", "done", "passed", "failed"] = "upcoming"
@@ -33,9 +35,11 @@ class Stage(BaseModel):
     note: str = Field(default="", max_length=100)
 
     @model_validator(mode="after")
-    def _upcoming_has_no_done_date(self):
+    def _dates_that_make_sense(self):
         if self.result == "upcoming":
             self.done_on = None
+        if self.date is None:
+            self.time = ""
         return self
 
 
@@ -72,6 +76,7 @@ class ApplicationBase(BaseModel):
 
 class ApplicationCreate(ApplicationBase):
     status: ApplicationStatus = ApplicationStatus.IMPORTED
+    applied_at: datetime | None = None  # None = now, if it's added as applied
 
 
 class ApplicationUpdate(BaseModel):
@@ -135,6 +140,7 @@ class ApplicationRead(BaseModel):
     next_step: str = ""  # what to do next, worked out from the status and the assessment
     due_label: str = ""  # e.g. "Closes in 3 days", "Assessment due tomorrow"
     due_level: Literal["", "soon", "overdue"] = ""
+    quiet_days: int | None = None  # days without a word, once that's been a few weeks
 
 
 class DuplicateJob(BaseModel):
@@ -149,6 +155,7 @@ class DuplicateJob(BaseModel):
 
 class BinItem(BaseModel):
     id: int
+    original_id: int | None  # the job's id before it was deleted, for Undo
     company: str
     role: str
     status: str

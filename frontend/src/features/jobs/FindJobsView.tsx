@@ -15,19 +15,21 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
+import { SlidingTabs } from "@/components/SlidingTabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useLeaving } from "@/lib/motion";
 import { useEscape } from "@/lib/useEscape";
 import { useScrollBack } from "@/lib/useScrollBack";
 import { cn } from "@/lib/utils";
 
-import { OTHER_SITES, siteSearchUrl, type JobListing } from "./api";
+import { OTHER_SITES, siteSearchUrl, type JobDetails, type JobListing } from "./api";
 import { JobSummaryView } from "./JobSummaryView";
 import type { FindJobsViewModel } from "./useFindJobsViewModel";
 
@@ -160,10 +162,12 @@ function PasteJob({ vm }: { vm: FindJobsViewModel }) {
 function JobRow({
   job,
   selected,
+  order,
   onSelect,
   onStar,
 }: {
   job: JobListing;
+  order: number | null; // its place in the entrance; null = just show it
   selected: boolean;
   onSelect: () => void;
   onStar: () => void;
@@ -171,7 +175,9 @@ function JobRow({
   return (
     <li
       data-job={job.id}
+      style={{ "--i": Math.min(order ?? 0, 10) } as CSSProperties}
       className={cn(
+        order !== null && "motion-rise",
         "bg-card group relative rounded-xl border shadow-card transition-[box-shadow,transform] duration-200 ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-lift",
         selected && "border-primary ring-primary/30 ring-2",
       )}
@@ -225,10 +231,22 @@ function JobRow({
   );
 }
 
-function DetailsPanel({ vm }: { vm: FindJobsViewModel }) {
-  const d = vm.details;
+function DetailsPanel({
+  vm,
+  details: d,
+  leaving,
+}: {
+  vm: FindJobsViewModel;
+  details: JobDetails | null; // null = still loading
+  leaving: boolean;
+}) {
   return (
-    <Card className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <Card
+      className={cn(
+        "lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto",
+        leaving ? "motion-panel-out" : "motion-panel",
+      )}
+    >
       <CardHeader className="gap-1">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -251,7 +269,7 @@ function DetailsPanel({ vm }: { vm: FindJobsViewModel }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {vm.isLoadingDetails || !d ? (
+        {!d ? (
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Loader2 className="size-4 animate-spin" /> Loading the job…
           </p>
@@ -324,6 +342,12 @@ export function FindJobsView(vm: FindJobsViewModel) {
   const result = vm.result;
   const list = vm.tab === "shortlist" ? vm.shortlist : (result?.jobs ?? []);
   const listRef = useScrollBack<HTMLUListElement>(vm.selectedId, list.length);
+  const panel = useLeaving<JobDetails | "loading">(
+    vm.selectedId === null ? null : (vm.details ?? "loading"),
+  );
+  // Results fade in one after another for a new search, but not when you come back to one.
+  const search = JSON.stringify(vm.submitted);
+  const [restored] = useState(() => (result ? search : null));
   const { select } = vm;
   useEscape(
     vm.selectedId !== null,
@@ -402,34 +426,19 @@ export function FindJobsView(vm: FindJobsViewModel) {
       <div
         className={cn(
           "grid items-start gap-6",
-          !vm.selectedId && "xl:grid-cols-[minmax(0,1fr)_340px]",
+          !panel.shown && "xl:grid-cols-[minmax(0,1fr)_340px]",
         )}
       >
         <div className="min-w-0 space-y-4">
-          <div role="tablist" aria-label="Jobs" className="flex gap-1 border-b">
-            {(
-              [
-                ["results", "Search results"],
-                ["shortlist", `Shortlist (${vm.shortlist.length})`],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={vm.tab === value}
-                onClick={() => vm.setTab(value)}
-                className={cn(
-                  "-mb-px border-b-2 px-3 py-2 text-sm font-semibold",
-                  vm.tab === value
-                    ? "border-primary text-foreground"
-                    : "text-muted-foreground hover:text-foreground border-transparent",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SlidingTabs
+            label="Jobs"
+            value={vm.tab}
+            onChange={vm.setTab}
+            tabs={[
+              ["results", "Search results"],
+              ["shortlist", `Shortlist (${vm.shortlist.length})`],
+            ]}
+          />
 
           {vm.tab === "results" && result?.needs_setup ? (
             <SetupCard />
@@ -441,7 +450,7 @@ export function FindJobsView(vm: FindJobsViewModel) {
             <div
               className={cn(
                 "grid items-start gap-5",
-                vm.selectedId && "lg:grid-cols-[minmax(0,1fr)_420px]",
+                panel.shown && "lg:grid-cols-[minmax(0,1fr)_420px]",
               )}
             >
               <div className="min-w-0 space-y-3">
@@ -459,9 +468,10 @@ export function FindJobsView(vm: FindJobsViewModel) {
                   </p>
                 ) : (
                   <ul ref={listRef} className="space-y-3">
-                    {list.map((job) => (
+                    {list.map((job, index) => (
                       <JobRow
-                        key={job.id}
+                        key={`${search}-${job.id}`}
+                        order={vm.tab === "results" && search !== restored ? index : null}
                         job={job}
                         selected={vm.selectedId === job.id}
                         onSelect={() => vm.select(job.id)}
@@ -476,13 +486,19 @@ export function FindJobsView(vm: FindJobsViewModel) {
                   </Button>
                 )}
               </div>
-              {vm.selectedId && <DetailsPanel vm={vm} />}
+              {panel.shown && (
+                <DetailsPanel
+                  vm={vm}
+                  details={panel.shown === "loading" ? null : panel.shown}
+                  leaving={panel.leaving}
+                />
+              )}
             </div>
           )}
         </div>
 
         {/* Hidden while a job is open, so the list and its summary get the room. */}
-        <aside className={cn("space-y-4", vm.selectedId && "hidden")}>
+        <aside className={cn("space-y-4", panel.shown && "hidden")}>
           <OtherSites vm={vm} />
           <PasteJob vm={vm} />
         </aside>

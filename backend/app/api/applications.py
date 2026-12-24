@@ -27,7 +27,7 @@ router = APIRouter(prefix="/applications", tags=["applications"])
 
 SortKey = Literal[
     "created_at", "-created_at", "updated_at", "-updated_at", "company", "-company",
-    "role", "-role", "status", "-status", "priority", "-priority",
+    "role", "-role", "status", "-status", "priority", "-priority", "due",
 ]  # fmt: skip
 
 TrackerGroup = Literal[

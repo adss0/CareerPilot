@@ -106,6 +106,8 @@ describe("JobDetailsView", () => {
         cvs={[]}
         stages={[]}
         saveStages={vi.fn()}
+        appliedAt={null}
+        saveAppliedAt={vi.fn()}
         history={[
           { from_status: null, to_status: "imported", changed_at: "2026-11-01T10:00:00" },
           { from_status: "imported", to_status: "sent", changed_at: "2026-11-02T10:00:00" },
