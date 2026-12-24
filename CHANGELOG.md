@@ -2,7 +2,7 @@
 
 All notable changes to CareerPilot. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.11.0] - 2026-12-13
+## [1.11.0] - 2026-12-24
 
 ### Added
 
@@ -14,6 +14,11 @@ All notable changes to CareerPilot. The format follows [Keep a Changelog](https:
 
 - The chips in the sheet show the day a stage was done, and the calendar shows a finished stage on that day. The Excel export includes both dates and the note.
 - Stages finished before this version have no done date, so it shows "–" until you add one.
+
+### Fixed
+
+- **Find jobs keeps your place.** Clicking Apply on a listing, or opening any other page, used to lose the search. Coming back now shows the same results, page and open listing, scrolled to where it is in the list, until you close the app.
+- A job you've just added from Find jobs no longer still offers "Add to tracker".
 
 ## [1.10.4] - 2026-11-20
 

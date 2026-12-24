@@ -87,7 +87,7 @@ Check every field and correct anything that's wrong. Letters only use facts from
 1. Get a free key from one or more boards: [Reed](https://www.reed.co.uk/developers/jobseeker) (UK, with a graduate filter), [Adzuna](https://developer.adzuna.com/signup) (UK, with salaries: an App ID and an App Key) or [Jooble](https://jooble.org/api/about) (jobs gathered from many sites; ask for a UK key).
 2. Paste them in **Settings → Keys & passwords**.
 3. Open **Find jobs**, type a role and a place, keep **Graduate roles** ticked and click **Search**.
-4. Click a job: a side panel shows an AI summary (what the job is, salary, must-haves, your match, why you fit and the gaps). Click **Apply** to save it to your tracker and go straight to the Apply page.
+4. Click a job: a side panel shows an AI summary (what the job is, salary, must-haves, your match, why you fit and the gaps). Click **Apply** to save it to your tracker and go straight to the Apply page. Go back to **Find jobs** and your search and that listing are still there, until you close the app.
 5. Click the ☆ on a job to **shortlist** it for later, without adding it to your tracker. The **Shortlist** tab keeps it, even after a restart.
 
 **Gradcracker, The Trackr, Bright Network, Prospects and TARGETjobs** have no public API. Under **Search on other sites**, one click searches the site for your keywords. Found a job there? Use **Add a job from any site**: paste its link and CareerPilot reads that page and fills in the company, role, salary, location, closing date and the ad, then opens the Apply page. If the site needs a login (LinkedIn, for example), paste the ad's text as well.

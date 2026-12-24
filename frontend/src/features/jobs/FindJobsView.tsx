@@ -15,6 +15,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -167,6 +168,7 @@ function JobRow({
 }) {
   return (
     <li
+      data-job={job.id}
       className={cn(
         "bg-card group relative rounded-xl border shadow-card transition-[box-shadow,transform] duration-200 ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-lift",
         selected && "border-primary ring-primary/30 ring-2",
@@ -319,6 +321,17 @@ function DetailsPanel({ vm }: { vm: FindJobsViewModel }) {
 export function FindJobsView(vm: FindJobsViewModel) {
   const result = vm.result;
   const list = vm.tab === "shortlist" ? vm.shortlist : (result?.jobs ?? []);
+
+  // Coming back with a job still open: scroll its row into view, once.
+  const listRef = useRef<HTMLUListElement>(null);
+  const returnTo = useRef(vm.selectedId);
+  useEffect(() => {
+    if (!returnTo.current || list.length === 0) return;
+    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    rows.find((row) => row.dataset.job === returnTo.current)?.scrollIntoView({ block: "center" });
+    returnTo.current = null;
+  }, [list.length]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -447,7 +460,7 @@ export function FindJobsView(vm: FindJobsViewModel) {
                       : "No jobs found. Try other keywords or another location."}
                   </p>
                 ) : (
-                  <ul className="space-y-3">
+                  <ul ref={listRef} className="space-y-3">
                     {list.map((job) => (
                       <JobRow
                         key={job.id}

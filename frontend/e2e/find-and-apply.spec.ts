@@ -83,6 +83,15 @@ test("find a job → summary → tailored CV and letter → preview → apply �
     page.getByRole("heading", { name: "Apply: Graduate Software Engineer" }),
   ).toBeVisible();
 
+  // Going back to Find jobs keeps the search and the open listing.
+  await page.getByRole("link", { name: "Find jobs" }).click();
+  await expect(page.getByRole("button", { name: /^Graduate Software Engineer/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(page.getByText("A two-year graduate scheme building internal tools")).toBeVisible();
+  await page.getByRole("link", { name: /Continue applying/ }).click();
+
   await page.getByRole("button", { name: "Build both with Gemini" }).click();
   await expect(page.getByText("Led with Python, the job's main language")).toBeVisible();
   await expect(page.getByText("v1")).toBeVisible({ timeout: 20_000 });
