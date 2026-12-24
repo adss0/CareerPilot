@@ -15,6 +15,7 @@ import {
   type HistoryEntry,
 } from "./api";
 import { toJobInput, toJobValues, validateJob, type JobFormValues } from "./jobForm";
+import type { Stage } from "./types";
 
 export interface JobDetailsViewModel {
   values: JobFormValues | null;
@@ -23,6 +24,8 @@ export interface JobDetailsViewModel {
   isSaving: boolean;
   cvs: { id: number; label: string; is_default: boolean }[];
   history: HistoryEntry[];
+  stages: Stage[];
+  saveStages: (stages: Stage[]) => void;
   change: (changes: Partial<JobFormValues>) => void;
   save: () => void;
   discard: () => void;
@@ -64,6 +67,13 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     onError: (e) => toast.error(errorText(e)),
   });
 
+  // Tests and interviews save straight away, apart from the form's "Save details".
+  const stagesMutation = useMutation({
+    mutationFn: (stages: Stage[]) => updateApplication(applicationId, { stages }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["applications"] }),
+    onError: (e) => toast.error(errorText(e)),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => deleteApplication(applicationId),
     onSuccess: () => {
@@ -81,6 +91,8 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     isSaving: saveMutation.isPending,
     cvs: cvsQuery.data ?? [],
     history: historyQuery.data ?? [],
+    stages: appQuery.data?.stages ?? [],
+    saveStages: (stages) => stagesMutation.mutate(stages),
     change: (changes) => {
       if (values) setDraft({ ...values, ...changes });
     },

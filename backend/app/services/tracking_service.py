@@ -378,12 +378,14 @@ class TrackingService:
                         role=a.role,
                     )
                 )
-        # Every dated interview stage, and closing dates for jobs not applied to yet.
+        # Every dated interview stage (once done, on the day it was done), and closing dates
+        # for jobs not applied to yet.
         for a in self.session.exec(select(Application)).all():
             for stage in stages(a):
-                if stage.date is None:
+                day = stage.done_on or stage.date
+                if day is None:
                     continue
-                when = datetime.combine(stage.date, time(9))
+                when = datetime.combine(day, time(9))
                 if start <= when < end:
                     events.append(
                         CalendarEvent(

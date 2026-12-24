@@ -82,9 +82,10 @@ export type StageResult = "upcoming" | "done" | "passed" | "failed";
 /** One step of the hiring process (backend/app/schemas/application.py). */
 export interface Stage {
   kind: StageKind;
-  date: string | null; // yyyy-mm-dd
+  date: string | null; // yyyy-mm-dd: when it's due (a test) or takes place (an interview)
+  done_on: string | null; // yyyy-mm-dd: the day it was done; null if not done or not known
   result: StageResult;
-  note: string;
+  note: string; // what it was, e.g. "SHL numerical"; the step's name for "other"
 }
 
 export interface BinItem {

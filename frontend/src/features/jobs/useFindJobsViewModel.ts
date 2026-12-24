@@ -21,6 +21,7 @@ import {
   type JobSearchResult,
   type PastedJob,
 } from "./api";
+import { readPlace, savePlace } from "./lastSearch";
 
 export type JobsTab = "results" | "shortlist";
 const EMPTY_PASTE: PastedJob = { url: "", text: "", company: "", role: "" };
@@ -33,9 +34,11 @@ interface SearchForm {
   graduate: boolean;
 }
 
+export type SubmittedSearch = SearchForm & { page: number };
+
 export interface FindJobsViewModel {
   form: SearchForm;
-  submitted: (SearchForm & { page: number }) | null;
+  submitted: SubmittedSearch | null;
   result: JobSearchResult | null;
   isSearching: boolean;
   selectedId: string | null;
@@ -76,11 +79,13 @@ export function useFindJobsViewModel(): FindJobsViewModel {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [form, setFormState] = useState<SearchForm>(readSaved);
-  const [submitted, setSubmitted] = useState<(SearchForm & { page: number }) | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [place] = useState(readPlace);
+  const [submitted, setSubmitted] = useState(place.submitted);
+  const [selectedId, setSelectedId] = useState(place.selectedId);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<JobsTab>("results");
+  const [tab, setTab] = useState(place.tab);
   const [paste, setPasteState] = useState<PastedJob>(EMPTY_PASTE);
+  useEffect(() => savePlace({ submitted, selectedId, tab }), [submitted, selectedId, tab]);
   const shortlistQuery = useQuery({ queryKey: ["jobs", "shortlist"], queryFn: getShortlist });
 
   const starMutation = useMutation({
@@ -111,12 +116,14 @@ export function useFindJobsViewModel(): FindJobsViewModel {
     queryFn: () => searchJobs(submitted!),
     enabled: submitted !== null,
     staleTime: 5 * 60_000,
+    gcTime: Infinity, // still there after a long time on the Apply page
   });
   const detailsQuery = useQuery({
     queryKey: ["jobs", "details", selectedId],
     queryFn: () => getJobDetails(selectedId!),
     enabled: selectedId !== null,
     staleTime: 10 * 60_000,
+    gcTime: Infinity,
   });
   const healthQuery = useQuery(healthQueryOptions);
 
@@ -153,6 +160,9 @@ export function useFindJobsViewModel(): FindJobsViewModel {
         setError(null);
         void queryClient.invalidateQueries({ queryKey: ["applications"] });
         void queryClient.invalidateQueries({ queryKey: ["jobs", "search"] });
+        queryClient.setQueryData<JobDetails>(["jobs", "details", selectedId], (job) =>
+          job ? { ...job, application_id: application.id } : job,
+        );
         then(application.id);
       },
     });
