@@ -1,9 +1,10 @@
 // ViewModel: the profile form, the user's CVs, and filling the form from a CV.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { healthQueryOptions } from "@/features/health/api";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   CV_EXTENSIONS,
@@ -82,13 +83,7 @@ export function useProfileViewModel(): ProfileViewModel {
   const form = draft ?? (profile ? toDetails(profile) : null);
   const isDirty = Boolean(draft && profile && !sameDetails(draft, profile));
 
-  // Warn before closing the tab with unsaved changes.
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  useUnsaved(isDirty);
 
   const edit = (change: (current: ProfileDetails) => ProfileDetails) => {
     if (!form) return;

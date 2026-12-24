@@ -1,15 +1,18 @@
-import { AlarmClock, FileSpreadsheet, Inbox, Lightbulb, Loader2 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { AlarmClock, Inbox, Lightbulb, Loader2, Plus, Search } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackendStatus } from "@/features/health/BackendStatus";
+import { openAddJob } from "@/features/tracker/addJob";
 import { useChartColors } from "@/lib/chartColors";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { reducedMotion } from "@/lib/motion";
 
 import type { Breakdown } from "./api";
 import { DueThisWeek } from "./DueThisWeek";
@@ -44,8 +47,16 @@ const tooltip = {
   cursor: { fill: "var(--muted)" },
 };
 
+// Numbers count up and charts grow the first time only: after that you want the answer.
+let introPlayed = false;
+
 export function DashboardView(vm: DashboardViewModel) {
   const colors = useChartColors();
+  const [intro] = useState(() => !introPlayed && !reducedMotion());
+  useEffect(() => {
+    if (!vm.isLoading) introPlayed = true;
+  }, [vm.isLoading]);
+  const grow = { isAnimationActive: intro, animationDuration: 700 };
   const axis = { fontSize: 12, fill: colors.muted };
   return (
     <div className="max-w-6xl space-y-6">
@@ -54,12 +65,16 @@ export function DashboardView(vm: DashboardViewModel) {
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground text-sm">Your job search at a glance.</p>
         </div>
-        <Button asChild>
-          <Link to="/import">
-            <FileSpreadsheet />
-            Import jobs
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/jobs">
+              <Search /> Find jobs
+            </Link>
+          </Button>
+          <Button variant="outline" onClick={openAddJob} title="Ctrl+N">
+            <Plus /> Add job
+          </Button>
+        </div>
       </div>
 
       {vm.error && <p className="text-destructive text-sm">{vm.error}</p>}
@@ -75,7 +90,9 @@ export function DashboardView(vm: DashboardViewModel) {
               >
                 <CardHeader>
                   <CardDescription>{stat.label}</CardDescription>
-                  <CardTitle className="text-3xl tabular-nums">{stat.value}</CardTitle>
+                  <CardTitle className="text-3xl tabular-nums">
+                    <CountUp value={stat.value} play={intro} />
+                  </CardTitle>
                   <CardDescription className="text-xs">{stat.hint}</CardDescription>
                 </CardHeader>
               </Card>
@@ -121,6 +138,7 @@ export function DashboardView(vm: DashboardViewModel) {
                   <YAxis allowDecimals={false} tick={axis} />
                   <Tooltip {...tooltip} />
                   <Bar
+                    {...grow}
                     dataKey="count"
                     name="Applications"
                     fill={colors.primary}
@@ -142,7 +160,13 @@ export function DashboardView(vm: DashboardViewModel) {
                   <XAxis dataKey="week" tick={axis} />
                   <YAxis allowDecimals={false} tick={axis} />
                   <Tooltip {...tooltip} />
-                  <Bar dataKey="count" name="Added" fill={colors.success} radius={[4, 4, 0, 0]} />
+                  <Bar
+                    {...grow}
+                    dataKey="count"
+                    name="Added"
+                    fill={colors.success}
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

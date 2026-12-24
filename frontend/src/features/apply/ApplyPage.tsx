@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
-import { rememberApplying } from "./applying";
+import { readApplying, rememberApplying } from "./applying";
 import { ApplyView } from "./ApplyView";
 import { useApplyViewModel } from "./useApplyViewModel";
 
@@ -18,8 +18,10 @@ export function ApplyPage() {
       rememberApplying({ id: job.id, role: job.role, company: job.company });
     } else if (applied) {
       rememberApplying(null);
+    } else if (vm.letters.notFound && readApplying()?.id === Number(id)) {
+      rememberApplying(null); // deleted since: don't keep offering to continue
     }
-  }, [job, applied]);
+  }, [job, applied, vm.letters.notFound, id]);
 
   return <ApplyView {...vm} />;
 }

@@ -15,7 +15,9 @@ export function DueThisWeekView({ items }: { items: DueItem[] }) {
         <CardTitle className="flex items-center gap-2">
           <AlarmClock className="text-primary size-4" /> Due this week
         </CardTitle>
-        <CardDescription>Closing dates and assessments in the next 7 days.</CardDescription>
+        <CardDescription>
+          Closing dates, tests and interviews in the next 7 days, and any just missed.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (

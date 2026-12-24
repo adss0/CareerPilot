@@ -396,6 +396,7 @@ class TrackingService:
                             role=a.role,
                             label=stage_name(stage),
                             result=stage.result,
+                            time="" if stage.done_on else stage.time,
                         )
                     )
             closes = parse_day(a.application_deadline)

@@ -39,7 +39,7 @@ function EventChip({ event }: { event: CalendarEvent }) {
     >
       {event.kind === "interview" &&
         `${parseServerDate(event.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} `}
-      {event.kind === "stage" && `${event.label} · `}
+      {event.kind === "stage" && `${event.time ? `${event.time} ` : ""}${event.label} · `}
       {event.kind === "deadline" && "Closes · "}
       {event.company}
       {event.result === "passed" && " ✓"}

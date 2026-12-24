@@ -208,6 +208,74 @@
   animation: cp-fade-in 200ms var(--ease-out) backwards;
 }
 
+/* A job's side panel: in from the right, and back out the same way (quicker). */
+.motion-panel {
+  animation: cp-panel-in 220ms var(--ease-out) backwards;
+}
+
+.motion-panel-out {
+  animation: cp-panel-out 160ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes cp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes cp-panel-out {
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+.tab-line {
+  transition: transform 220ms var(--ease-out);
+}
+
+/* Applied, or an offer: rare enough to celebrate. */
+.celebrate {
+  animation: cp-fade-out 250ms var(--ease-out) 1250ms forwards;
+}
+
+.celebrate-card {
+  --pop-from: 0.92;
+  animation: cp-pop 260ms var(--ease-out) backwards;
+}
+
+.celebrate-tick {
+  stroke-dasharray: 1;
+  animation: cp-draw 380ms var(--ease-out) 140ms backwards;
+}
+
+.celebrate-piece {
+  opacity: 0;
+  animation: cp-burst 700ms var(--ease-out) 260ms;
+}
+
+@keyframes cp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes cp-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
 /* Start-up screen. */
 .splash-logo {
   --pop-from: 0.9;
@@ -241,9 +309,21 @@
   .motion-page,
   .motion-rise,
   .motion-pop,
+  .motion-panel,
+  .celebrate-card,
   .splash-logo,
   .splash-name {
     animation-name: cp-fade-in;
+  }
+  .motion-panel-out {
+    animation-name: cp-fade-out;
+  }
+  .tab-line {
+    transition: none;
+  }
+  .celebrate-tick,
+  .celebrate-piece {
+    animation: none;
   }
   .splash-progress {
     animation: none;

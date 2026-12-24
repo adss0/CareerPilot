@@ -15,6 +15,10 @@ export function shortDate(value: string | null): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+/** When it's due or takes place, with its time if it has one: "14 Dec, 17:00". */
+export const whenDue = (stage: Stage) =>
+  [shortDate(stage.date), stage.date && stage.time].filter(Boolean).join(", ");
+
 export function stageName(stage: Stage): string {
   return stage.kind === "other" && stage.note.trim() ? stage.note.trim() : STAGE_LABELS[stage.kind];
 }
@@ -53,7 +57,7 @@ export function stageTitle(stage: Stage): string {
   return [
     stageName(stage),
     stage.kind !== "other" && stage.note.trim(),
-    stage.date && `${stage.kind === "online_test" ? "due " : ""}${shortDate(stage.date)}`,
+    stage.date && `${stage.kind === "online_test" ? "due " : ""}${whenDue(stage)}`,
     stage.done_on && `done ${shortDate(stage.done_on)}`,
   ]
     .filter(Boolean)
