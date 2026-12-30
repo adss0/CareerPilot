@@ -106,6 +106,7 @@ describe("JobDetailsView", () => {
         cvs={[]}
         stages={[]}
         saveStages={vi.fn()}
+        job={null}
         appliedAt={null}
         saveAppliedAt={vi.fn()}
         history={[

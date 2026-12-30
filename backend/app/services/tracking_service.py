@@ -29,6 +29,7 @@ from app.services.application_service import ApplicationService
 from app.services.email_builder import clean_header, new_message_id, with_signature
 from app.services.email_settings_service import EmailSettingsService
 from app.services.import_service import parse_day
+from app.services.people import reminders
 from app.services.profile_service import ProfileService
 from app.services.tracker import NOT_APPLIED, due_items, stage_name, stages
 
@@ -343,13 +344,15 @@ class TrackingService:
                 col(Application.interview_at) <= now + timedelta(days=7),
             )
         ).one()
+        everything = list(self.session.exec(select(Application)).all())
         upcoming = [
             item
-            for item in due_items(self.session.exec(select(Application)).all(), days=UPCOMING_DAYS)
+            for item in due_items(everything, days=UPCOMING_DAYS)
             if item.kind == "stage" and item.days_left >= 0
         ]
         return NotificationSummary(
             upcoming=upcoming,
+            people=reminders(everything),
             unseen_replies=unseen,
             follow_ups_due=due,
             interviews_soon=interviews,

@@ -1,4 +1,6 @@
 // Mirrors backend/app/schemas/application.py and letters.py
+import type { Person } from "@/features/people/api";
+
 export type ApplicationStatus =
   | "imported"
   | "drafted"
@@ -47,6 +49,7 @@ export interface Application {
   match_score: number | null;
   application_deadline: string;
   stages: Stage[];
+  people?: Person[]; // LinkedIn people you've contacted about it
   external_id: string;
   job_summary: Partial<JobSummary>;
   sponsorship: Sponsorship;

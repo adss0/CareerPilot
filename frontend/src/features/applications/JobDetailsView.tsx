@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { PeopleSection } from "@/features/people/PeopleSection";
 import { AppliedOn } from "./AppliedOn";
 import { StagesTable } from "@/features/tracker/StagesCell";
 import { formatDateTime } from "@/lib/dates";
@@ -64,6 +65,25 @@ export function JobDetailsView(vm: JobDetailsViewModel) {
             <StagesTable stages={vm.stages} label="this job" onChange={vm.saveStages} />
           </CardContent>
         </Card>
+
+        {vm.job && (
+          <Card>
+            <CardHeader>
+              <CardTitle>People on LinkedIn</CardTitle>
+              <CardDescription>
+                Who you've asked to connect, and a note on each. CareerPilot reminds you to message
+                them and get back to them.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PeopleSection
+                applicationId={vm.job.id}
+                company={vm.job.company}
+                people={vm.job.people ?? []}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>

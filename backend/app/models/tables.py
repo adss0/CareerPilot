@@ -94,6 +94,9 @@ class Application(SQLModel, table=True):
     # Interview stages: [{"kind", "date", "done_on", "result", "note"}]
     # (see app/schemas/application.py)
     stages: list[dict] = Field(default_factory=list, sa_column=_json_list())
+    # People contacted on LinkedIn: [{"id", "name", "link", "note", "state", "remind_on"}]
+    # (see app/schemas/people.py)
+    people: list[dict] = Field(default_factory=list, sa_column=_json_list())
     # A found job's id on the job board ("reed:12345"), so it isn't saved twice.
     external_id: str = Field(
         default="", max_length=100, index=True, sa_column_kwargs={"server_default": ""}

@@ -1,5 +1,6 @@
 // Model: follow-ups, inbox replies, notifications and the calendar.
 import type { DueItem } from "@/features/applications/types";
+import type { PersonReminder } from "@/features/people/api";
 import { apiGet, apiSend } from "@/lib/apiClient";
 
 import type { EmailLog } from "@/features/email/api";
@@ -37,6 +38,7 @@ export interface NotificationSummary {
   interviews_soon: number;
   last_reply_check: string | null;
   upcoming?: DueItem[]; // tests and interviews today or in the next 3 days
+  people?: PersonReminder[]; // LinkedIn people to message, get back to or check on
 }
 
 export interface CalendarEvent {

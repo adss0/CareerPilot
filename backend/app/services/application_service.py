@@ -15,6 +15,8 @@ from app.schemas.application import (
     Stage,
     TrackerSummary,
 )
+from app.schemas.people import Person
+from app.services import people as people_service
 from app.services.excel_export import build_applications_workbook
 from app.services.recycle_bin import RecycleBin
 from app.services.sponsorship import detect_sponsorship
@@ -120,6 +122,7 @@ class ApplicationService:
         values = data.model_dump()
         values["contact_email"] = values["contact_email"] or ""
         values["stages"] = [stage.model_dump(mode="json") for stage in data.stages]
+        values["people"] = [person.model_dump(mode="json") for person in data.people]
         values["sponsorship"] = data.sponsorship or detect_sponsorship(data.job_description)
         self._check_cv(values["cv_id"])
         application = self.repo.add(Application(**values))
@@ -142,6 +145,10 @@ class ApplicationService:
         if "stages" in changes:
             changes["stages"] = [
                 Stage.model_validate(s).model_dump(mode="json") for s in changes["stages"]
+            ]
+        if "people" in changes:
+            changes["people"] = [
+                Person.model_validate(p).model_dump(mode="json") for p in changes["people"]
             ]
         if "cv_id" in changes:
             self._check_cv(changes["cv_id"])
@@ -167,6 +174,16 @@ class ApplicationService:
         self.session.commit()
         self.session.refresh(application)
         return application
+
+    def answer_person(
+        self, application_id: int, person_id: str, answer: people_service.Answer
+    ) -> Application:
+        """Your answer to a LinkedIn reminder, e.g. "yes, she accepted"."""
+        everyone = people_service.people(self.get(application_id))
+        if not any(p.id == person_id for p in everyone):
+            raise NotFoundError("Person", person_id)
+        changed = [people_service.answered(p, answer) if p.id == person_id else p for p in everyone]
+        return self.update(application_id, ApplicationUpdate(people=changed))
 
     def bulk(self, data: BulkApplicationAction) -> BulkApplicationResult:
         affected, missing = 0, []

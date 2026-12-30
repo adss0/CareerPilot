@@ -105,6 +105,27 @@ describe("ComingUp", () => {
     expect(screen.queryByText("Coming up")).not.toBeInTheDocument();
   });
 
+  it("reminds you to message people on LinkedIn", () => {
+    const person = { id: "a", name: "Sam", link: "", note: "", state: "accepted" } as const;
+    const reminder = {
+      application_id: 4,
+      company: "Acme Ltd",
+      role: "Developer",
+      person: { ...person, remind_on: "2026-12-30" },
+      text: "Message Sam",
+    };
+    localStorage.clear();
+    render(
+      <MemoryRouter>
+        <ComingUp items={[]} people={[reminder]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /Message Sam/ })).toHaveAttribute(
+      "href",
+      "/applications/4?tab=details",
+    );
+  });
+
   it("shows nothing when nothing is coming up", () => {
     const { container } = render(
       <MemoryRouter>

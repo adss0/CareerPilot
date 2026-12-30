@@ -19,7 +19,7 @@ import {
 } from "./api";
 import { toastDeleted } from "./deleteToast";
 import { toJobInput, toJobValues, validateJob, type JobFormValues } from "./jobForm";
-import type { Stage } from "./types";
+import type { Application, Stage } from "./types";
 
 export interface JobDetailsViewModel {
   values: JobFormValues | null;
@@ -27,6 +27,7 @@ export interface JobDetailsViewModel {
   isDirty: boolean;
   isSaving: boolean;
   cvs: { id: number; label: string; is_default: boolean }[];
+  job: Application | null; // as saved, without the form's unsaved changes
   history: HistoryEntry[];
   stages: Stage[];
   saveStages: (stages: Stage[]) => void;
@@ -101,6 +102,7 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     isDirty,
     isSaving: saveMutation.isPending,
     cvs: cvsQuery.data ?? [],
+    job: appQuery.data ?? null,
     history: historyQuery.data ?? [],
     stages: appQuery.data?.stages ?? [],
     saveStages: (stages) => quickMutation.mutate({ stages }),

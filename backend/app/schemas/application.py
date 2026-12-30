@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models.enums import ApplicationStatus
+from app.schemas.people import Person
 
 StageKind = Literal[
     "online_test", "video", "phone", "technical", "assessment_centre", "final", "other"
@@ -68,6 +69,7 @@ class ApplicationBase(BaseModel):
     cv_id: int | None = None  # which CV to send; None = use the default CV
     application_deadline: str = Field(default="", max_length=100)
     stages: list[Stage] = Field(default_factory=list, max_length=20)
+    people: list[Person] = Field(default_factory=list, max_length=50)
     # None = work it out from the job ad ("unsure" when the ad doesn't say).
     sponsorship: Sponsorship | None = None
 
@@ -101,6 +103,7 @@ class ApplicationUpdate(BaseModel):
     cv_id: int | None = None
     application_deadline: str | None = Field(default=None, max_length=100)
     stages: list[Stage] | None = Field(default=None, max_length=20)
+    people: list[Person] | None = Field(default=None, max_length=50)
     sponsorship: Sponsorship | None = None
 
     _clean_email = field_validator("contact_email", mode="before")(_blank_to_none)
@@ -132,6 +135,7 @@ class ApplicationRead(BaseModel):
     updated_at: datetime
     application_deadline: str
     stages: list[Stage]
+    people: list[Person] = []
     external_id: str
     job_summary: dict
     sponsorship: Sponsorship = "unsure"

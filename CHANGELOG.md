@@ -2,12 +2,13 @@
 
 All notable changes to CareerPilot. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.12.0] - 2026-12-24
+## [1.12.0] - 2026-12-30
 
 From a full user test of every page.
 
 ### Added
 
+- **LinkedIn people on each job.** Add someone you've asked to connect with, by pasting their link (it fills in the name) or typing it, with a note about what to say. CareerPilot asks after two days whether they've accepted, reminds you to message them once they have, checks a week later whether they replied, and reminds you to get back to them. Reminders show your note on the Dashboard, on every page's "Coming up" banner, and as a Windows notification if you allow those. It never touches your LinkedIn account.
 - **The day you applied**, in the side panel and on the job's Details & timeline tab. It's filled in when you mark a job as applied, and you can add or correct it, for example for jobs you imported.
 - **A time on tests and interviews**, such as "due 25 Nov, 17:00", shown in the sheet, reminders, calendar and Excel export.
 - **Sort by "What's due next"**: the nearest test, interview or closing date at the top.

@@ -36,6 +36,7 @@ import type {
 import { JobSummaryView } from "@/features/jobs/JobSummaryView";
 import { API_BASE } from "@/lib/apiClient";
 import { formatDate } from "@/lib/dates";
+import { PeopleSection } from "@/features/people/PeopleSection";
 import { useLeaving } from "@/lib/motion";
 import { useEscape } from "@/lib/useEscape";
 import { useScrollBack } from "@/lib/useScrollBack";
@@ -431,6 +432,16 @@ function SidePanel({
             stages={job.stages}
             label={`${job.company} – ${job.role} (side panel)`}
             onChange={(stages) => vm.update(job.id, { stages })}
+          />
+        </section>
+
+        <section className="text-sm">
+          <h3 className="mb-1 font-medium">People on LinkedIn</h3>
+          <PeopleSection
+            key={job.id}
+            applicationId={job.id}
+            company={job.company}
+            people={job.people ?? []}
           />
         </section>
 

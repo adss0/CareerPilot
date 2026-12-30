@@ -175,7 +175,7 @@ export function AppLayout() {
       </aside>
       <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-10">
         <div className="mx-auto max-w-[1400px]">
-          <ComingUp items={notifications?.upcoming ?? []} />
+          <ComingUp items={notifications?.upcoming ?? []} people={notifications?.people} />
           {/* Keyed by page, so each page arrives with a short fade and rise. */}
           <div key={pathname} className="motion-page">
             <Outlet />

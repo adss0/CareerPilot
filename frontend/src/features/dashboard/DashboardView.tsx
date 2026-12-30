@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackendStatus } from "@/features/health/BackendStatus";
+import { PeopleToMessage } from "@/features/people/PeopleToMessage";
 import { openAddJob } from "@/features/tracker/addJob";
 import { useChartColors } from "@/lib/chartColors";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -99,6 +100,7 @@ export function DashboardView(vm: DashboardViewModel) {
             ))}
       </div>
 
+      {!vm.isLoading && !vm.isEmpty && <PeopleToMessage />}
       {!vm.isLoading && !vm.isEmpty && <DueThisWeek />}
 
       {vm.isEmpty && (
