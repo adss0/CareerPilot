@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { celebrate } from "@/components/celebrate";
 import { updateApplication } from "@/features/applications/api";
 import {
   useApplicationDetailViewModel,
@@ -70,6 +71,7 @@ export function useApplyViewModel(applicationId: number): ApplyViewModel {
     },
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ["applications"] });
+      celebrate("Applied!");
       toast.success("Marked as applied. Good luck!", {
         description: saved.files.length
           ? `Saved as PDF: ${saved.files.map((f) => f.split(/[\\/]/).pop()).join(", ")}`

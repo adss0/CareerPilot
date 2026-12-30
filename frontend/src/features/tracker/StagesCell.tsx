@@ -14,7 +14,7 @@ import type { Stage, StageKind, StageResult } from "@/features/applications/type
 import { Overlay } from "@/components/Overlay";
 import { cn } from "@/lib/utils";
 
-import { nextKind, shortDate, stageName, stageTitle, timing, withResult } from "./stages";
+import { nextKind, shortDate, stageName, stageTitle, timing, whenDue, withResult } from "./stages";
 
 const RESULTS: [StageResult, string][] = [
   ["upcoming", "Upcoming"],
@@ -33,7 +33,7 @@ function chipTone(result: StageResult): string {
 }
 
 const EDITOR_WIDTH = 320; // w-80
-const EDITOR_HEIGHT = 280;
+const EDITOR_HEIGHT = 340;
 
 /** Where to show the editor: under the cell, or above it near the bottom of the window. It's
  * positioned on the window, so the sheet's horizontal scrolling can't cut it off. */
@@ -129,6 +129,16 @@ function StageEditor({
             className="text-foreground px-2"
             value={stage.date ?? ""}
             onChange={(e) => setStage({ ...stage, date: e.target.value || null })}
+          />
+        </label>
+        <label className="text-muted-foreground space-y-1 text-xs font-medium">
+          Time (optional)
+          <Input
+            type="time"
+            className="text-foreground px-2"
+            disabled={!stage.date}
+            value={stage.time ?? ""}
+            onChange={(e) => setStage({ ...stage, time: e.target.value })}
           />
         </label>
         <label className="text-muted-foreground space-y-1 text-xs font-medium">
@@ -238,7 +248,7 @@ export function StagesCell(props: StagesProps) {
   return (
     <div className="relative flex flex-wrap items-center gap-1">
       {stages.map((stage, index) => {
-        const day = shortDate(stage.result === "upcoming" ? stage.date : stage.done_on);
+        const day = stage.result === "upcoming" ? whenDue(stage) : shortDate(stage.done_on);
         return (
           <button
             key={`${stage.kind}-${index}`}
@@ -311,7 +321,12 @@ export function StagesTable(props: StagesProps) {
                       </span>
                     )}
                   </td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap">{shortDate(stage.date) || "–"}</td>
+                  <td className="py-1.5 pr-2 whitespace-nowrap">
+                    {shortDate(stage.date) || "–"}
+                    {stage.date && stage.time && (
+                      <span className="text-muted-foreground block text-xs">{stage.time}</span>
+                    )}
+                  </td>
                   <td className="py-1.5 pr-2 whitespace-nowrap">
                     {shortDate(stage.done_on) || "–"}
                     {when && (

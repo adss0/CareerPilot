@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { healthQueryOptions } from "@/features/health/api";
 import { getProfile } from "@/features/profile/api";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import { deleteLetter, generateLetter, getApplication, listLetters, updateLetter } from "./api";
 import type { Profile } from "@/features/profile/types";
@@ -103,6 +104,7 @@ export function useApplicationDetailViewModel(applicationId: number): Applicatio
   const isDirty = Boolean(
     draft && letter && JSON.stringify(draft) !== JSON.stringify(toDraft(letter)),
   );
+  useUnsaved(isDirty);
 
   useEffect(() => {
     if (!copied) return;

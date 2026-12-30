@@ -92,7 +92,7 @@ test("find a job → summary → tailored CV and letter → preview → apply �
   await expect(page.getByText("A two-year graduate scheme building internal tools")).toBeVisible();
   await page.getByRole("link", { name: /Continue applying/ }).click();
 
-  await page.getByRole("button", { name: "Build both with Gemini" }).click();
+  await page.getByRole("button", { name: "Build both with AI" }).click();
   await expect(page.getByText("Led with Python, the job's main language")).toBeVisible();
   await expect(page.getByText("v1")).toBeVisible({ timeout: 20_000 });
 

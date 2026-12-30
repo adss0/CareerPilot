@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { healthQueryOptions } from "@/features/health/api";
 import { errorText } from "@/lib/apiClient";
+import { useSessionState } from "@/lib/useSessionState";
 
 import {
   addPastedJob,
@@ -21,7 +22,6 @@ import {
   type JobSearchResult,
   type PastedJob,
 } from "./api";
-import { readPlace, savePlace } from "./lastSearch";
 
 export type JobsTab = "results" | "shortlist";
 const EMPTY_PASTE: PastedJob = { url: "", text: "", company: "", role: "" };
@@ -34,7 +34,7 @@ interface SearchForm {
   graduate: boolean;
 }
 
-export type SubmittedSearch = SearchForm & { page: number };
+type SubmittedSearch = SearchForm & { page: number };
 
 export interface FindJobsViewModel {
   form: SearchForm;
@@ -79,13 +79,12 @@ export function useFindJobsViewModel(): FindJobsViewModel {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [form, setFormState] = useState<SearchForm>(readSaved);
-  const [place] = useState(readPlace);
-  const [submitted, setSubmitted] = useState(place.submitted);
-  const [selectedId, setSelectedId] = useState(place.selectedId);
+  // Leaving the page (to apply, say) and coming back shows the same search and listing.
+  const [submitted, setSubmitted] = useSessionState<SubmittedSearch | null>("jobs.search", null);
+  const [selectedId, setSelectedId] = useSessionState<string | null>("jobs.open", null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState(place.tab);
+  const [tab, setTab] = useSessionState<JobsTab>("jobs.tab", "results");
   const [paste, setPasteState] = useState<PastedJob>(EMPTY_PASTE);
-  useEffect(() => savePlace({ submitted, selectedId, tab }), [submitted, selectedId, tab]);
   const shortlistQuery = useQuery({ queryKey: ["jobs", "shortlist"], queryFn: getShortlist });
 
   const starMutation = useMutation({

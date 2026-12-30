@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { healthQueryOptions } from "@/features/health/api";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   getAiSettings,
@@ -54,6 +55,7 @@ export function useSettingsViewModel(): SettingsViewModel {
       (current && modelDraft[current] !== undefined && modelDraft[current] !== saved?.model) ||
       (gapDraft !== null && Number(gapDraft) !== settings.request_gap_seconds)),
   );
+  useUnsaved(isDirty);
 
   const saveMutation = useMutation({
     mutationFn: () =>

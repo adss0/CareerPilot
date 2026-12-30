@@ -172,7 +172,7 @@ export function ApplyView(vm: ApplyViewModel) {
         {!ready && (
           <Button onClick={vm.buildBoth} disabled={busy || !letters.aiConfigured}>
             {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-            {busy ? "Building…" : "Build both with Gemini"}
+            {busy ? "Building…" : "Build both with AI"}
           </Button>
         )}
         {(cv.error || letters.error) && (
@@ -412,6 +412,11 @@ export function ApplyView(vm: ApplyViewModel) {
           <Button variant="ghost" asChild>
             <Link to="/applications">Back to tracker</Link>
           </Button>
+          {applied && (
+            <Button variant="ghost" asChild>
+              <Link to="/jobs">Find the next job</Link>
+            </Button>
+          )}
         </div>
       </Step>
     </div>

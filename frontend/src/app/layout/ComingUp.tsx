@@ -1,17 +1,45 @@
-// "Coming up" banner: tests, interviews and assessment centres today or in the next 3 days.
+// "Coming up" banner: tests, interviews and assessment centres today or in the next 3 days,
+// and people on LinkedIn to message or get back to.
 // Shown on every page until dismissed for the day; also a Windows notification if allowed.
 import { CalendarClock, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { DueItem } from "@/features/applications/types";
+import type { PersonReminder } from "@/features/people/api";
 import { notificationsSupported } from "@/features/tracking/useDesktopNotifications";
 
 const DISMISS_KEY = "careerpilot.comingUpDismissed";
 const ANNOUNCED_KEY = "careerpilot.comingUpAnnounced";
 
 const today = () => new Date().toISOString().slice(0, 10);
-const keyOf = (item: DueItem) => `${item.application_id}-${item.date}`;
+
+interface Line {
+  key: string;
+  to: string;
+  label: string;
+  company: string;
+  role: string;
+}
+
+const NOBODY: PersonReminder[] = [];
+
+const linesOf = (items: DueItem[], people: PersonReminder[]): Line[] => [
+  ...items.map((i) => ({
+    key: `${i.application_id}-${i.date}`,
+    to: `/applications/${i.application_id}`,
+    label: i.label,
+    company: i.company,
+    role: i.role,
+  })),
+  ...people.map((p) => ({
+    key: `${p.application_id}-${p.person.id}-${p.person.state}`,
+    to: `/applications/${p.application_id}?tab=details`,
+    label: p.text,
+    company: p.company,
+    role: p.role,
+  })),
+];
 
 function read(key: string): string {
   try {
@@ -29,24 +57,32 @@ function write(key: string, value: string) {
   }
 }
 
-export function ComingUp({ items }: { items: DueItem[] }) {
+export function ComingUp({
+  items,
+  people = NOBODY,
+}: {
+  items: DueItem[];
+  people?: PersonReminder[];
+}) {
   const [dismissed, setDismissed] = useState(() => read(DISMISS_KEY) === today());
 
-  // One Windows notification per stage per day.
+  // One Windows notification per stage or person per day.
   useEffect(() => {
-    if (!items.length || !notificationsSupported() || Notification.permission !== "granted") return;
+    const lines = linesOf(items, people);
+    if (!lines.length || !notificationsSupported() || Notification.permission !== "granted") return;
     const announced = new Set(read(ANNOUNCED_KEY).split(",").filter(Boolean));
-    const fresh = items.filter((i) => !announced.has(`${today()}:${keyOf(i)}`));
+    const fresh = lines.filter((i) => !announced.has(`${today()}:${i.key}`));
     if (!fresh.length) return;
     new Notification("CareerPilot: coming up", {
       body: fresh.map((i) => `${i.label}: ${i.company}`).join("\n"),
       tag: "careerpilot-coming-up",
     });
-    fresh.forEach((i) => announced.add(`${today()}:${keyOf(i)}`));
+    fresh.forEach((i) => announced.add(`${today()}:${i.key}`));
     write(ANNOUNCED_KEY, [...announced].filter((k) => k.startsWith(today())).join(","));
-  }, [items]);
+  }, [items, people]);
 
-  if (!items.length || dismissed) return null;
+  const lines = linesOf(items, people);
+  if (!lines.length || dismissed) return null;
   return (
     <div
       role="status"
@@ -56,9 +92,9 @@ export function ComingUp({ items }: { items: DueItem[] }) {
       <div className="min-w-0 flex-1">
         <p className="font-bold">Coming up</p>
         <ul className="mt-0.5 space-y-0.5">
-          {items.map((item) => (
-            <li key={keyOf(item)}>
-              <Link to={`/applications/${item.application_id}`} className="hover:underline">
+          {lines.map((item) => (
+            <li key={item.key}>
+              <Link to={item.to} className="hover:underline">
                 <span className="font-semibold">{item.label}</span> · {item.company}, {item.role}
               </Link>
             </li>

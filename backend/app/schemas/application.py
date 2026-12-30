@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models.enums import ApplicationStatus
+from app.schemas.people import Person
 
 StageKind = Literal[
     "online_test", "video", "phone", "technical", "assessment_centre", "final", "other"
@@ -26,6 +27,8 @@ class Stage(BaseModel):
     kind: StageKind
     # When it's due (a test) or takes place (an interview). Kept once it's done.
     date: Day | None = None  # (the field is called date, so the type is aliased)
+    # "17:00", or "" when only the day is known. Local time, as the employer wrote it.
+    time: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
     done_on: Day | None = None  # the day it was actually done; None if not done or not known
     # done: taken, and waiting for the result.
     result: Literal["upcoming", "done", "passed", "failed"] = "upcoming"
@@ -33,9 +36,11 @@ class Stage(BaseModel):
     note: str = Field(default="", max_length=100)
 
     @model_validator(mode="after")
-    def _upcoming_has_no_done_date(self):
+    def _dates_that_make_sense(self):
         if self.result == "upcoming":
             self.done_on = None
+        if self.date is None:
+            self.time = ""
         return self
 
 
@@ -64,6 +69,7 @@ class ApplicationBase(BaseModel):
     cv_id: int | None = None  # which CV to send; None = use the default CV
     application_deadline: str = Field(default="", max_length=100)
     stages: list[Stage] = Field(default_factory=list, max_length=20)
+    people: list[Person] = Field(default_factory=list, max_length=50)
     # None = work it out from the job ad ("unsure" when the ad doesn't say).
     sponsorship: Sponsorship | None = None
 
@@ -72,6 +78,7 @@ class ApplicationBase(BaseModel):
 
 class ApplicationCreate(ApplicationBase):
     status: ApplicationStatus = ApplicationStatus.IMPORTED
+    applied_at: datetime | None = None  # None = now, if it's added as applied
 
 
 class ApplicationUpdate(BaseModel):
@@ -96,6 +103,7 @@ class ApplicationUpdate(BaseModel):
     cv_id: int | None = None
     application_deadline: str | None = Field(default=None, max_length=100)
     stages: list[Stage] | None = Field(default=None, max_length=20)
+    people: list[Person] | None = Field(default=None, max_length=50)
     sponsorship: Sponsorship | None = None
 
     _clean_email = field_validator("contact_email", mode="before")(_blank_to_none)
@@ -127,6 +135,7 @@ class ApplicationRead(BaseModel):
     updated_at: datetime
     application_deadline: str
     stages: list[Stage]
+    people: list[Person] = []
     external_id: str
     job_summary: dict
     sponsorship: Sponsorship = "unsure"
@@ -135,6 +144,7 @@ class ApplicationRead(BaseModel):
     next_step: str = ""  # what to do next, worked out from the status and the assessment
     due_label: str = ""  # e.g. "Closes in 3 days", "Assessment due tomorrow"
     due_level: Literal["", "soon", "overdue"] = ""
+    quiet_days: int | None = None  # days without a word, once that's been a few weeks
 
 
 class DuplicateJob(BaseModel):
@@ -149,6 +159,7 @@ class DuplicateJob(BaseModel):
 
 class BinItem(BaseModel):
     id: int
+    original_id: int | None  # the job's id before it was deleted, for Undo
     company: str
     role: str
     status: str

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
+import { Celebration } from "@/components/Celebration";
 import { useTheme, type ThemeChoice } from "@/app/themeContext";
 import { useLiveUpdates } from "@/app/useLiveUpdates";
 import { readApplying } from "@/features/apply/applying";
@@ -120,6 +121,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <UpdateNotifier />
+      <Celebration />
       {addingJob && <QuickAddJob onClose={closeAddJob} />}
       <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col border-b md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-5 py-5">
@@ -173,7 +175,7 @@ export function AppLayout() {
       </aside>
       <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-10">
         <div className="mx-auto max-w-[1400px]">
-          <ComingUp items={notifications?.upcoming ?? []} />
+          <ComingUp items={notifications?.upcoming ?? []} people={notifications?.people} />
           {/* Keyed by page, so each page arrives with a short fade and rise. */}
           <div key={pathname} className="motion-page">
             <Outlet />

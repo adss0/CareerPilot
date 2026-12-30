@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.application import DueItem
+from app.schemas.people import PersonReminder
 
 
 class FollowUpDraft(BaseModel):
@@ -48,6 +49,7 @@ class NotificationSummary(BaseModel):
     last_reply_check: datetime | None
     # Tests, interviews and assessment centres today or in the next few days.
     upcoming: list[DueItem] = []
+    people: list[PersonReminder] = []  # LinkedIn people to message or get back to
 
 
 class CalendarEvent(BaseModel):
@@ -57,4 +59,5 @@ class CalendarEvent(BaseModel):
     company: str
     role: str
     label: str = ""  # e.g. "Online test" for a stage
+    time: str = ""  # an upcoming stage's own time, e.g. "17:00"
     result: str = ""  # a stage's result: upcoming / done / passed / failed

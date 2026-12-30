@@ -7,6 +7,7 @@ import { healthQueryOptions } from "@/features/health/api";
 import { listCvs } from "@/features/profile/api";
 import type { Cv } from "@/features/profile/types";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   deleteTailoredCv,
@@ -101,12 +102,15 @@ export function useTailoredCvViewModel(applicationId: number): TailoredCvViewMod
     if (form) setDraft({ ...form, ...changes });
   };
 
+  const isDirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(cv?.content);
+  useUnsaved(isDirty);
+
   return {
     applicationId,
     cv,
     form,
     isLoading: query.isPending,
-    isDirty: draft !== null && JSON.stringify(draft) !== JSON.stringify(cv?.content),
+    isDirty,
     aiConfigured: healthQuery.data?.ai_configured ?? false,
     isTailoring: tailorMutation.isPending,
     isSaving: saveMutation.isPending,

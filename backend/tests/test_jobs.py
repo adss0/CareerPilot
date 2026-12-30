@@ -21,7 +21,7 @@ REED_SEARCH = {
             "minimumSalary": 28000.0,
             "maximumSalary": 32000.0,
             "date": "10/11/2026",
-            "expirationDate": "30/11/2026",
+            "expirationDate": "30/11/2099",
             "jobDescription": "Join our <b>graduate</b> scheme&nbsp;building APIs...",
             "jobUrl": "https://www.reed.co.uk/jobs/graduate-software-engineer/111",
         }
@@ -117,7 +117,7 @@ def test_search_both_boards(client, boards):
         "location": "Manchester",
         "salary": "£28,000 – £32,000 a year",
         "posted": "10/11/2026",
-        "closes": "30/11/2026",
+        "closes": "30/11/2099",
         "snippet": "Join our graduate scheme building APIs...",
         "url": "https://www.reed.co.uk/jobs/graduate-software-engineer/111",
         "application_id": None,
@@ -195,9 +195,9 @@ def test_details_summary_and_save(client, ai, boards):
     assert application["role"] == "Graduate Software Engineer"
     assert application["job_url"] == "https://careers.example.com/apply/111"
     assert application["external_id"] == "reed:111"
-    assert application["application_deadline"] == "30/11/2026"
+    assert application["application_deadline"] == "30/11/2099"
     assert application["job_summary"]["match_score"] == 81
-    assert application["next_step"] == "Apply by 30/11/2026"
+    assert application["next_step"] == "Apply by 30/11/2099"
 
     # Saving again returns the same job, and search shows it's saved.
     assert client.post("/api/jobs/save?id=reed:111").json()["id"] == application["id"]

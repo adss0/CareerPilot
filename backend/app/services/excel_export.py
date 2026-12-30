@@ -9,7 +9,8 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.models import Application
-from app.services.tracker import day_text, next_step, stage_name, stages
+from app.services.people import people_text
+from app.services.tracker import day_text, next_step, stage_day, stage_name, stages
 
 # The words a job hunter uses in their own tracker.
 STATUS_LABELS = {"imported": "To apply", "sent": "Applied", "followed_up": "Followed up"}
@@ -35,6 +36,7 @@ EXPORT_COLUMNS: list[tuple[str, str, int]] = [
     ("Source", "source", 10),
     ("Applied at", "applied_at", 17),
     ("Follow up at", "follow_up_at", 17),
+    ("People", "people", 40),
     ("Notes", "notes", 40),
     ("Job description", "job_description", 60),
     ("Added at", "created_at", 17),
@@ -109,7 +111,7 @@ def stages_text(application: Application) -> str:
     parts = []
     for stage in stages(application):
         what = f": {stage.note.strip()}" if stage.kind != "other" and stage.note.strip() else ""
-        due = day_text(stage.date) if stage.date else ""
+        due = stage_day(stage)
         if stage.done_on:
             dates = f"done {day_text(stage.done_on)}" + (f", due {due}" if due else "")
         else:
@@ -137,6 +139,8 @@ def build_applications_workbook(applications: list[Application]) -> bytes:
                 value = STATUS_LABELS.get(value.value, value.value.replace("_", " ").capitalize())
             elif attribute == "stages":
                 value = stages_text(application)
+            elif attribute == "people":
+                value = people_text(application)
             row.append(safe_cell(value))
         sheet.append(row)
 

@@ -7,4 +7,5 @@ Element.prototype.scrollIntoView ??= () => undefined;
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear(); // where the last test left a page
 });

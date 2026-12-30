@@ -20,14 +20,16 @@ from app.schemas.application import (
     StatusHistoryRead,
     TrackerSummary,
 )
+from app.schemas.people import PersonReminder
 from app.services.excel_export import XLSX_MEDIA_TYPE
+from app.services.people import Answer, reminders
 from app.services.tracker import due_items
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 SortKey = Literal[
     "created_at", "-created_at", "updated_at", "-updated_at", "company", "-company",
-    "role", "-role", "status", "-status", "priority", "-priority",
+    "role", "-role", "status", "-status", "priority", "-priority", "due",
 ]  # fmt: skip
 
 TrackerGroup = Literal[
@@ -98,6 +100,19 @@ def get_due(
 ) -> list[DueItem]:
     """Applications closing and assessments due in the next few days (and overdue ones)."""
     return due_items(service.repo.all(), days=days)
+
+
+@router.get("/people/reminders", response_model=list[PersonReminder])
+def get_people_reminders(service: ApplicationServiceDep) -> list[PersonReminder]:
+    """LinkedIn people to message, get back to, or check on today."""
+    return reminders(service.repo.all())
+
+
+@router.post("/{application_id}/people/{person_id}/{answer}", response_model=ApplicationRead)
+def answer_person(
+    application_id: int, person_id: str, answer: Answer, service: ApplicationServiceDep
+):
+    return service.to_read([service.answer_person(application_id, person_id, answer)])[0]
 
 
 @router.post("/delete-all", response_model=DeleteAllResult)

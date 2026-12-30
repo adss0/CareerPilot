@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 export type SortKey = "created_at" | "updated_at" | "company" | "role" | "status" | "priority";
-export type Sort = SortKey | `-${SortKey}`;
+export type Sort = SortKey | `-${SortKey}` | "due";
 
 export function listApplications(params: {
   status?: ApplicationStatus | "";
@@ -56,6 +56,7 @@ export type ApplicationInput = Partial<
     | "application_deadline"
     | "stages"
     | "sponsorship"
+    | "applied_at"
   >
 >;
 

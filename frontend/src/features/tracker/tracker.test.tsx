@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -98,7 +99,12 @@ function trackerVm(overrides: Partial<TrackerViewModel> = {}): TrackerViewModel 
   };
 }
 
-const renderIn = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const renderIn = (ui: React.ReactElement) =>
+  render(<MemoryRouter>{ui}</MemoryRouter>, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    ),
+  });
 
 describe("jobLink", () => {
   it("uses the job's own page, or a web search when there isn't one", () => {

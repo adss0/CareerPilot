@@ -5,17 +5,21 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { listCvs } from "@/features/profile/api";
+import { celebrate } from "@/components/celebrate";
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   deleteApplication,
   getApplication,
   getHistory,
   updateApplication,
+  type ApplicationInput,
   type HistoryEntry,
 } from "./api";
+import { toastDeleted } from "./deleteToast";
 import { toJobInput, toJobValues, validateJob, type JobFormValues } from "./jobForm";
-import type { Stage } from "./types";
+import type { Application, Stage } from "./types";
 
 export interface JobDetailsViewModel {
   values: JobFormValues | null;
@@ -23,9 +27,12 @@ export interface JobDetailsViewModel {
   isDirty: boolean;
   isSaving: boolean;
   cvs: { id: number; label: string; is_default: boolean }[];
+  job: Application | null; // as saved, without the form's unsaved changes
   history: HistoryEntry[];
   stages: Stage[];
   saveStages: (stages: Stage[]) => void;
+  appliedAt: string | null;
+  saveAppliedAt: (applied_at: string | null) => void;
   change: (changes: Partial<JobFormValues>) => void;
   save: () => void;
   discard: () => void;
@@ -53,10 +60,13 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
   const values = draft ?? saved;
   const problems = values && showProblems ? validateJob(values) : {};
   const isDirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved));
+  useUnsaved(isDirty);
 
   const saveMutation = useMutation({
     mutationFn: (v: JobFormValues) => updateApplication(applicationId, toJobInput(v)),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      if (updated.status === "offer" && appQuery.data?.status !== "offer")
+        celebrate("You got an offer!");
       setDraft(null);
       setShowProblems(false);
       void queryClient.invalidateQueries({ queryKey: ["applications"] });
@@ -67,9 +77,9 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     onError: (e) => toast.error(errorText(e)),
   });
 
-  // Tests and interviews save straight away, apart from the form's "Save details".
-  const stagesMutation = useMutation({
-    mutationFn: (stages: Stage[]) => updateApplication(applicationId, { stages }),
+  // Tests, interviews and the applied date save straight away, apart from the form's "Save details".
+  const quickMutation = useMutation({
+    mutationFn: (changes: ApplicationInput) => updateApplication(applicationId, changes),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["applications"] }),
     onError: (e) => toast.error(errorText(e)),
   });
@@ -77,8 +87,10 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
   const deleteMutation = useMutation({
     mutationFn: () => deleteApplication(applicationId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["applications"] });
-      toast.success("Job deleted.");
+      const refresh = () => void queryClient.invalidateQueries({ queryKey: ["applications"] });
+      refresh();
+      const job = appQuery.data;
+      toastDeleted(applicationId, job ? `${job.role} at ${job.company}` : "The job", refresh);
       navigate("/applications");
     },
     onError: (e) => toast.error(errorText(e)),
@@ -90,9 +102,12 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
     isDirty,
     isSaving: saveMutation.isPending,
     cvs: cvsQuery.data ?? [],
+    job: appQuery.data ?? null,
     history: historyQuery.data ?? [],
     stages: appQuery.data?.stages ?? [],
-    saveStages: (stages) => stagesMutation.mutate(stages),
+    saveStages: (stages) => quickMutation.mutate({ stages }),
+    appliedAt: appQuery.data?.applied_at ?? null,
+    saveAppliedAt: (applied_at) => quickMutation.mutate({ applied_at }),
     change: (changes) => {
       if (values) setDraft({ ...values, ...changes });
     },
@@ -108,6 +123,9 @@ export function useJobDetailsViewModel(applicationId: number): JobDetailsViewMod
       setDraft(null);
       setShowProblems(false);
     },
-    remove: () => deleteMutation.mutate(),
+    remove: () => {
+      setDraft(null); // nothing left to save
+      deleteMutation.mutate();
+    },
   };
 }

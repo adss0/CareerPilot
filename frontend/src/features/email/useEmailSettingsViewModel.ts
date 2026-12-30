@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { errorText } from "@/lib/apiClient";
+import { useUnsaved } from "@/lib/unsaved";
 
 import {
   getEmailSettings,
@@ -77,6 +78,7 @@ export function useEmailSettingsViewModel(): EmailSettingsViewModel {
   const isDirty = Boolean(
     draft && saved && JSON.stringify(draft) !== JSON.stringify(editable(saved)),
   );
+  useUnsaved(isDirty);
 
   const saveMutation = useMutation({
     mutationFn: (changes: EmailSettings) =>

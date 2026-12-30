@@ -1,6 +1,8 @@
 import { createBrowserRouter, createHashRouter } from "react-router-dom";
 
+import { ErrorPage } from "@/app/ErrorPage";
 import { AppLayout } from "@/app/layout/AppLayout";
+import { UnsavedGuard } from "@/app/UnsavedGuard";
 import { ApplicationDetailPage } from "@/features/applications/ApplicationDetailPage";
 import { ApplicationsPage } from "@/features/applications/ApplicationsPage";
 import { NewApplicationPage } from "@/features/applications/NewApplicationPage";
@@ -17,7 +19,13 @@ const createRouter = import.meta.env.VITE_DESKTOP === "1" ? createHashRouter : c
 
 export const router = createRouter([
   {
-    element: <AppLayout />,
+    element: (
+      <>
+        <UnsavedGuard />
+        <AppLayout />
+      </>
+    ),
+    errorElement: <ErrorPage />,
     children: [
       { path: "/", element: <DashboardPage /> },
       { path: "/jobs", element: <FindJobsPage /> },

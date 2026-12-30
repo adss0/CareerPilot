@@ -9,6 +9,25 @@ import { cn } from "@/lib/utils";
 
 import type { SettingsViewModel } from "./useSettingsViewModel";
 
+/** The setup text comes with the key page's address in it: make that clickable. */
+function withLinks(text: string) {
+  return text.split(/(https:\/\/\S+)/).map((part) =>
+    part.startsWith("https://") ? (
+      <a
+        key={part}
+        href={part}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="text-primary underline"
+      >
+        {part.replace("https://", "")}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function SettingsView(vm: SettingsViewModel) {
   const chosen = vm.settings?.providers.find((p) => p.name === vm.provider);
 
@@ -70,7 +89,7 @@ export function SettingsView(vm: SettingsViewModel) {
                     </span>
                     <span className="text-muted-foreground">{p.privacy}</span>
                     {!p.configured && (
-                      <span className="text-muted-foreground">Setup: {p.setup}</span>
+                      <span className="text-muted-foreground">Setup: {withLinks(p.setup)}</span>
                     )}
                   </span>
                 </label>
